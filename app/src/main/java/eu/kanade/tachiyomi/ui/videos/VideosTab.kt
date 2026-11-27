@@ -274,7 +274,10 @@ data object VideosTab : Tab {
                         }
                         if (!isFullscreen) {
                             TextButton(
-                                onClick = { selectedUri = null },
+                                onClick = {
+                                    isFullscreen = false
+                                    selectedUri = null
+                                },
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
                                     .padding(8.dp),
