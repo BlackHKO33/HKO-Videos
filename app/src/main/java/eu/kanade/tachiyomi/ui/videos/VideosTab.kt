@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.videos
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,19 +10,24 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -29,8 +36,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
@@ -60,6 +71,7 @@ data object VideosTab : Tab {
         val context = LocalContext.current
         var videoUris by rememberSaveable { mutableStateOf(emptyList<String>()) }
         var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }
+        var uriToDelete by rememberSaveable { mutableStateOf<String?>(null) }
 
         val picker = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -73,56 +85,40 @@ data object VideosTab : Tab {
                 }
             }
             videoUris = (videoUris + uris.map(Uri::toString)).distinct()
-            if (selectedUri == null) selectedUri = uris.firstOrNull()?.toString()
-        }
-
-        val player = remember(context) { ExoPlayer.Builder(context).build() }
-        DisposableEffect(player) {
-            onDispose { player.release() }
-        }
-
-        LaunchedEffect(selectedUri) {
-            val uri = selectedUri
-            if (uri == null) {
-                player.clearMediaItems()
-            } else {
-                player.setMediaItem(MediaItem.fromUri(uri))
-                player.prepare()
-                player.playWhenReady = true
-            }
         }
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("Videos", style = MaterialTheme.typography.headlineMedium)
             Button(onClick = { picker.launch(arrayOf("video/*")) }) {
                 Text("Agregar videos")
             }
 
-            if (selectedUri != null) {
-                AndroidView(
+            if (videoUris.isEmpty()) {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(16f / 9f),
-                    factory = { viewContext ->
-                        PlayerView(viewContext).apply {
-                            this.player = player
-                            useController = true
-                        }
-                    },
-                    update = { it.player = player },
-                )
-            }
-
-            if (videoUris.isEmpty()) {
-                Text("Todavía no agregaste videos. Seleccioná archivos de tu dispositivo para comenzar.")
+                        .weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Tu biblioteca de videos está vacía",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             } else {
                 Text("Mi biblioteca", style = MaterialTheme.typography.titleMedium)
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 148.dp),
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     items(videoUris, key = { it }) { uriString ->
                         val uri = Uri.parse(uriString)
                         val name = remember(uriString) {
@@ -140,25 +136,140 @@ data object VideosTab : Tab {
                                 }
                             } ?: uri.lastPathSegment ?: "Video"
                         }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { selectedUri = uriString }
-                                .padding(vertical = 12.dp),
-                        ) {
-                            Text(
-                                text = name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (uriString == selectedUri) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                            )
+                        Card {
+                            Column {
+                                VideoThumbnail(
+                                    uri = uri,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(16f / 9f)
+                                        .clickable { selectedUri = uriString },
+                                )
+                                Text(
+                                    text = name,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { selectedUri = uriString }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                TextButton(
+                                    onClick = { uriToDelete = uriString },
+                                    modifier = Modifier.align(Alignment.End),
+                                ) {
+                                    Text("Eliminar")
+                                }
+                            }
                         }
                     }
                 }
             }
+        }
+
+        val player = remember(context) { ExoPlayer.Builder(context).build() }
+        DisposableEffect(player) {
+            onDispose { player.release() }
+        }
+        LaunchedEffect(selectedUri) {
+            val uri = selectedUri
+            if (uri == null) {
+                player.clearMediaItems()
+            } else {
+                player.setMediaItem(MediaItem.fromUri(uri))
+                player.prepare()
+                player.playWhenReady = true
+            }
+        }
+
+        if (selectedUri != null) {
+            AlertDialog(
+                onDismissRequest = { selectedUri = null },
+                confirmButton = {
+                    TextButton(onClick = { selectedUri = null }) {
+                        Text("Cerrar")
+                    }
+                },
+                text = {
+                    AndroidView(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f),
+                        factory = { viewContext ->
+                            PlayerView(viewContext).apply {
+                                this.player = player
+                                useController = true
+                            }
+                        },
+                        update = { it.player = player },
+                    )
+                },
+            )
+        }
+
+        if (uriToDelete != null) {
+            AlertDialog(
+                onDismissRequest = { uriToDelete = null },
+                title = { Text("Eliminar video") },
+                text = { Text("¿Querés quitar este video de tu biblioteca? El archivo original no se borrará del dispositivo.") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val uriString = uriToDelete
+                            if (uriString != null) {
+                                videoUris = videoUris - uriString
+                                if (selectedUri == uriString) selectedUri = null
+                                runCatching {
+                                    context.contentResolver.releasePersistableUriPermission(
+                                        Uri.parse(uriString),
+                                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                                    )
+                                }
+                            }
+                            uriToDelete = null
+                        },
+                    ) {
+                        Text("Eliminar")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { uriToDelete = null }) {
+                        Text("Cancelar")
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun VideoThumbnail(
+    uri: Uri,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val bitmap = remember(uri) {
+        runCatching {
+            MediaMetadataRetriever().use { retriever ->
+                retriever.setDataSource(context, uri)
+                retriever.getFrameAtTime(0)
+            }
+        }.getOrNull()
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "Miniatura del video",
+            modifier = modifier,
+            contentScale = ContentScale.Crop,
+        )
+    } else {
+        Box(
+            modifier = modifier,
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("▶", style = MaterialTheme.typography.headlineLarge)
         }
     }
 }
