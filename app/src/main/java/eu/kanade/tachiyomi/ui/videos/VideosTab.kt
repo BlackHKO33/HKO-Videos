@@ -281,8 +281,8 @@ data object VideosTab : Tab {
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(
-                                    end = if (isFullscreen) 64.dp else 8.dp,
-                                    bottom = if (isFullscreen) 36.dp else 8.dp,
+                                    end = if (isFullscreen) 40.dp else 8.dp,
+                                    bottom = 8.dp,
                                 ),
                         ) {
                             Text(
