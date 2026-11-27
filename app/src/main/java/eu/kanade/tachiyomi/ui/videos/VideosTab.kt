@@ -214,12 +214,21 @@ data object VideosTab : Tab {
                 properties = DialogProperties(usePlatformDefaultWidth = !isFullscreen),
             ) {
                 val view = LocalView.current
-                DisposableEffect(activity, selectedUri, isFullscreen, view) {
+                DisposableEffect(activity, selectedUri) {
+                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    onDispose {
+                        activity?.requestedOrientation =
+                            previousOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
+                }
+                LaunchedEffect(activity, selectedUri, isFullscreen) {
                     activity?.requestedOrientation = if (isFullscreen) {
                         ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                     } else {
                         ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                     }
+                }
+                DisposableEffect(isFullscreen, view) {
                     val window = (view.parent as? DialogWindowProvider)?.window
                     if (isFullscreen && window != null) {
                         val controller = WindowCompat.getInsetsController(window, window.decorView)
@@ -234,10 +243,6 @@ data object VideosTab : Tab {
                         if (window != null) {
                             WindowCompat.getInsetsController(window, window.decorView)
                                 .show(WindowInsetsCompat.Type.systemBars())
-                        }
-                        if (selectedUri == null) {
-                            activity?.requestedOrientation =
-                                previousOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                         }
                     }
                 }
