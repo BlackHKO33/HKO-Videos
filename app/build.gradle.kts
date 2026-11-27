@@ -35,7 +35,7 @@ android {
     namespace = "eu.kanade.tachiyomi"
 
     defaultConfig {
-        applicationId = "app.mihon.hko"
+        applicationId = "app.hko.videos"
 
         versionCode = 39
         versionName = "0.21.3"
