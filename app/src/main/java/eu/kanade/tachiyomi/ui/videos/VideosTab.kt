@@ -69,7 +69,6 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import tachiyomi.presentation.core.components.material.Scaffold
-
 import android.graphics.Color as AndroidColor
 
 data object VideosTab : Tab {
