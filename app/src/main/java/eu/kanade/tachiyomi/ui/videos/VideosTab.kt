@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -273,13 +275,17 @@ data object VideosTab : Tab {
                             },
                             update = { it.player = player },
                         )
-                        TextButton(
+                        IconButton(
                             onClick = { isFullscreen = !isFullscreen },
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp),
                         ) {
-                            Text(if (isFullscreen) "Salir de pantalla completa" else "⛶ Pantalla completa")
+                            Text(
+                                text = "⛶",
+                                fontSize = 28.sp,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
                         if (!isFullscreen) {
                             TextButton(
