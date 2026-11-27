@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -275,16 +276,18 @@ data object VideosTab : Tab {
                                     useController = true
                                     setShowRewindButton(true)
                                     setShowFastForwardButton(true)
-                                    setControllerVisibilityListener { visibility ->
-                                        playerControlsVisible = visibility == View.VISIBLE
-                                    }
-
                                     val fullscreenButton = TextView(viewContext).apply {
                                         text = "⛶"
                                         textSize = 26f
                                         setTextColor(AndroidColor.WHITE)
                                         gravity = Gravity.CENTER
-                                        setPadding(8.dpToPx(viewContext), 4.dpToPx(viewContext), 8.dpToPx(viewContext), 4.dpToPx(viewContext))
+                                        tag = "fullscreen_button"
+                                        setPadding(
+                                            8.dpToPx(viewContext),
+                                            4.dpToPx(viewContext),
+                                            8.dpToPx(viewContext),
+                                            4.dpToPx(viewContext),
+                                        )
                                         setOnClickListener { isFullscreen = !isFullscreen }
                                         visibility = if (playerControlsVisible) View.VISIBLE else View.GONE
                                     }
@@ -301,14 +304,13 @@ data object VideosTab : Tab {
                                     )
                                     setControllerVisibilityListener { visibility ->
                                         playerControlsVisible = visibility == View.VISIBLE
-                                        fullscreenButton.visibility = if (playerControlsVisible) View.VISIBLE else View.GONE
+                                        fullscreenButton.visibility =
+                                            if (playerControlsVisible) View.VISIBLE else View.GONE
                                     }
                                 }
                             },
                             update = {
                                 it.player = player
-                                it.findViewWithTag<TextView>("fullscreen_button")?.visibility =
-                                    if (playerControlsVisible) View.VISIBLE else View.GONE
                             },
                         )
                         if (!isFullscreen) {
