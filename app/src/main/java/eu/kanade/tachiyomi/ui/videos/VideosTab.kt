@@ -212,7 +212,11 @@ data object VideosTab : Tab {
             AlertDialog(
                 onDismissRequest = { uriToDelete = null },
                 title = { Text("Eliminar video") },
-                text = { Text("¿Querés quitar este video de tu biblioteca? El archivo original no se borrará del dispositivo.") },
+                text = {
+                    Text(
+                        "¿Querés quitar este video de tu biblioteca? El archivo original no se borrará del dispositivo.",
+                    )
+                },
                 confirmButton = {
                     TextButton(
                         onClick = {
