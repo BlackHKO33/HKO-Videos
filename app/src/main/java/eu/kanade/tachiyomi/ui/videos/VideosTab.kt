@@ -205,7 +205,7 @@ data object VideosTab : Tab {
 
         if (selectedUri != null) {
             val activity = context as? Activity
-            val previousOrientation = remember { activity?.requestedOrientation }
+            val previousOrientation = remember(activity, selectedUri) { activity?.requestedOrientation }
             Dialog(
                 onDismissRequest = {
                     isFullscreen = false
@@ -214,14 +214,18 @@ data object VideosTab : Tab {
                 properties = DialogProperties(usePlatformDefaultWidth = !isFullscreen),
             ) {
                 val view = LocalView.current
-                DisposableEffect(isFullscreen, view) {
+                DisposableEffect(activity, selectedUri, isFullscreen, view) {
+                    activity?.requestedOrientation = if (isFullscreen) {
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    }
                     val window = (view.parent as? DialogWindowProvider)?.window
                     if (isFullscreen && window != null) {
                         val controller = WindowCompat.getInsetsController(window, window.decorView)
                         controller.systemBarsBehavior =
                             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                         controller.hide(WindowInsetsCompat.Type.systemBars())
-                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                     } else if (window != null) {
                         WindowCompat.getInsetsController(window, window.decorView)
                             .show(WindowInsetsCompat.Type.systemBars())
@@ -231,7 +235,7 @@ data object VideosTab : Tab {
                             WindowCompat.getInsetsController(window, window.decorView)
                                 .show(WindowInsetsCompat.Type.systemBars())
                         }
-                        if (isFullscreen) {
+                        if (selectedUri == null) {
                             activity?.requestedOrientation =
                                 previousOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                         }
@@ -267,7 +271,7 @@ data object VideosTab : Tab {
                         TextButton(
                             onClick = { isFullscreen = !isFullscreen },
                             modifier = Modifier
-                                .align(Alignment.BottomEnd)
+                                .align(Alignment.TopEnd)
                                 .padding(8.dp),
                         ) {
                             Text(if (isFullscreen) "Salir de pantalla completa" else "⛶ Pantalla completa")
@@ -279,7 +283,7 @@ data object VideosTab : Tab {
                                     selectedUri = null
                                 },
                                 modifier = Modifier
-                                    .align(Alignment.TopEnd)
+                                    .align(Alignment.TopStart)
                                     .padding(8.dp),
                             ) {
                                 Text("Cerrar")
