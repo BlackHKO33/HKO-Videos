@@ -3,6 +3,11 @@ package eu.kanade.tachiyomi.ui.videos
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.graphics.Color as AndroidColor
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.TextView
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -26,7 +31,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,14 +46,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -87,6 +89,7 @@ data object VideosTab : Tab {
         var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }
         var uriToDelete by rememberSaveable { mutableStateOf<String?>(null) }
         var isFullscreen by rememberSaveable { mutableStateOf(false) }
+        var playerControlsVisible by remember { mutableStateOf(true) }
 
         val picker = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -272,25 +275,42 @@ data object VideosTab : Tab {
                                     useController = true
                                     setShowRewindButton(true)
                                     setShowFastForwardButton(true)
+                                    setControllerVisibilityListener { visibility ->
+                                        playerControlsVisible = visibility == View.VISIBLE
+                                    }
+
+                                    val fullscreenButton = TextView(viewContext).apply {
+                                        text = "⛶"
+                                        textSize = 26f
+                                        setTextColor(AndroidColor.WHITE)
+                                        gravity = Gravity.CENTER
+                                        setPadding(8.dpToPx(viewContext), 4.dpToPx(viewContext), 8.dpToPx(viewContext), 4.dpToPx(viewContext))
+                                        setOnClickListener { isFullscreen = !isFullscreen }
+                                        visibility = if (playerControlsVisible) View.VISIBLE else View.GONE
+                                    }
+                                    addView(
+                                        fullscreenButton,
+                                        FrameLayout.LayoutParams(
+                                            FrameLayout.LayoutParams.WRAP_CONTENT,
+                                            FrameLayout.LayoutParams.WRAP_CONTENT,
+                                            Gravity.BOTTOM or Gravity.END,
+                                        ).apply {
+                                            marginEnd = 64.dpToPx(viewContext)
+                                            bottomMargin = 4.dpToPx(viewContext)
+                                        },
+                                    )
+                                    setControllerVisibilityListener { visibility ->
+                                        playerControlsVisible = visibility == View.VISIBLE
+                                        fullscreenButton.visibility = if (playerControlsVisible) View.VISIBLE else View.GONE
+                                    }
                                 }
                             },
-                            update = { it.player = player },
+                            update = {
+                                it.player = player
+                                it.findViewWithTag<TextView>("fullscreen_button")?.visibility =
+                                    if (playerControlsVisible) View.VISIBLE else View.GONE
+                            },
                         )
-                        IconButton(
-                            onClick = { isFullscreen = !isFullscreen },
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(
-                                    end = if (isFullscreen) 40.dp else 8.dp,
-                                    bottom = 8.dp,
-                                ),
-                        ) {
-                            Text(
-                                text = "⛶",
-                                fontSize = 28.sp,
-                                color = Color.White,
-                            )
-                        }
                         if (!isFullscreen) {
                             IconButton(
                                 onClick = {
@@ -351,6 +371,9 @@ data object VideosTab : Tab {
         }
     }
 }
+
+private fun Int.dpToPx(context: android.content.Context): Int =
+    (this * context.resources.displayMetrics.density).toInt()
 
 @Composable
 private fun VideoThumbnail(
