@@ -288,7 +288,7 @@ data object VideosTab : Tab {
                             )
                         }
                         if (!isFullscreen) {
-                            TextButton(
+                            IconButton(
                                 onClick = {
                                     isFullscreen = false
                                     selectedUri = null
@@ -297,7 +297,11 @@ data object VideosTab : Tab {
                                     .align(Alignment.TopStart)
                                     .padding(8.dp),
                             ) {
-                                Text("Cerrar")
+                                Text(
+                                    text = "×",
+                                    fontSize = 32.sp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
                             }
                         }
                     }
