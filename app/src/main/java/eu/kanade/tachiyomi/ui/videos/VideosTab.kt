@@ -278,8 +278,8 @@ data object VideosTab : Tab {
                         IconButton(
                             onClick = { isFullscreen = !isFullscreen },
                             modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(8.dp),
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 64.dp, bottom = 36.dp),
                         ) {
                             Text(
                                 text = "⛶",
