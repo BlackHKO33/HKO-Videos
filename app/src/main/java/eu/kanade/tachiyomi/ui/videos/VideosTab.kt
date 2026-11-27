@@ -45,7 +45,7 @@ data object VideosTab : Tab {
         get() = TabOptions(
             index = 1u,
             title = "Videos",
-            icon = rememberVectorPainter(MaterialSymbols.Rounded.PlayArrow),
+            icon = rememberVectorPainter(MaterialSymbols.Rounded.Folder),
         )
 
     @Composable
