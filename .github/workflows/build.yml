@@ -62,20 +62,9 @@ jobs:
           name: test-report-${{ github.sha }}
           path: app/build/reports/tests/testDebugUnitTest
 
-      - name: Prepare permanent release signing key
-        if: github.event_name == 'push'
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/hko-release.jks"
-          echo "storeFile=$RUNNER_TEMP/hko-release.jks" >> "$GITHUB_ENV"
-
       - name: Build app
         env:
-          MIHON_GITHUB_RELEASE: ${{ github.event_name == 'push' }}
-          storePassword: ${{ secrets.KEYSTORE_PASSWORD }}
-          keyAlias: ${{ secrets.KEY_ALIAS }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
+          MIHON_GITHUB_RELEASE: 'false'
         run: ./gradlew assembleRelease -Pdist=ci
 
       - name: Upload Universal APK
