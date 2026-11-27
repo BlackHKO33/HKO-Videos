@@ -220,6 +220,10 @@ dependencies {
     implementation(projects.presentationWidget)
     implementation(projects.telemetry)
 
+    // Video playback
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-ui:1.11.1")
+
     // Compose
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation)
