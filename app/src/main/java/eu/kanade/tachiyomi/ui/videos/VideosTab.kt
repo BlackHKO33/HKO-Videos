@@ -1,7 +1,8 @@
 package eu.kanade.tachiyomi.ui.videos
 
+import android.app.Activity
 import android.content.Intent
-import android.graphics.Bitmap
+import android.content.pm.ActivityInfo
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -26,8 +27,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,9 +44,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -51,6 +61,7 @@ import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
+import tachiyomi.presentation.core.components.material.Scaffold
 
 data object VideosTab : Tab {
 
@@ -72,6 +83,7 @@ data object VideosTab : Tab {
         var videoUris by rememberSaveable { mutableStateOf(emptyList<String>()) }
         var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }
         var uriToDelete by rememberSaveable { mutableStateOf<String?>(null) }
+        var isFullscreen by rememberSaveable { mutableStateOf(false) }
 
         val picker = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -87,79 +99,87 @@ data object VideosTab : Tab {
             videoUris = (videoUris + uris.map(Uri::toString)).distinct()
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text("Videos", style = MaterialTheme.typography.headlineMedium)
-            Button(onClick = { picker.launch(arrayOf("video/*")) }) {
-                Text("Agregar videos")
-            }
-
-            if (videoUris.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "Tu biblioteca de videos está vacía",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("Videos") },
+                )
+            },
+        ) { contentPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(contentPadding)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Button(onClick = { picker.launch(arrayOf("video/*")) }) {
+                    Text("Agregar videos")
                 }
-            } else {
-                Text("Mi biblioteca", style = MaterialTheme.typography.titleMedium)
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 148.dp),
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(videoUris, key = { it }) { uriString ->
-                        val uri = Uri.parse(uriString)
-                        val name = remember(uriString) {
-                            context.contentResolver.query(
-                                uri,
-                                arrayOf(OpenableColumns.DISPLAY_NAME),
-                                null,
-                                null,
-                                null,
-                            )?.use { cursor ->
-                                if (cursor.moveToFirst()) {
-                                    cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
-                                } else {
-                                    null
-                                }
-                            } ?: uri.lastPathSegment ?: "Video"
-                        }
-                        Card {
-                            Column {
-                                VideoThumbnail(
-                                    uri = uri,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .aspectRatio(16f / 9f)
-                                        .clickable { selectedUri = uriString },
-                                )
-                                Text(
-                                    text = name,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { selectedUri = uriString }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                TextButton(
-                                    onClick = { uriToDelete = uriString },
-                                    modifier = Modifier.align(Alignment.End),
-                                ) {
-                                    Text("Eliminar")
+
+                if (videoUris.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "Tu biblioteca de videos está vacía",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    Text("Mi biblioteca", style = MaterialTheme.typography.titleMedium)
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 148.dp),
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(videoUris, key = { it }) { uriString ->
+                            val uri = Uri.parse(uriString)
+                            val name = remember(uriString) {
+                                context.contentResolver.query(
+                                    uri,
+                                    arrayOf(OpenableColumns.DISPLAY_NAME),
+                                    null,
+                                    null,
+                                    null,
+                                )?.use { cursor ->
+                                    if (cursor.moveToFirst()) {
+                                        cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
+                                    } else {
+                                        null
+                                    }
+                                } ?: uri.lastPathSegment ?: "Video"
+                            }
+                            Card {
+                                Column {
+                                    VideoThumbnail(
+                                        uri = uri,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .aspectRatio(16f / 9f)
+                                            .clickable { selectedUri = uriString },
+                                    )
+                                    Text(
+                                        text = name,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { selectedUri = uriString }
+                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    TextButton(
+                                        onClick = { uriToDelete = uriString },
+                                        modifier = Modifier.align(Alignment.End),
+                                    ) {
+                                        Text("Eliminar")
+                                    }
                                 }
                             }
                         }
@@ -184,28 +204,87 @@ data object VideosTab : Tab {
         }
 
         if (selectedUri != null) {
-            AlertDialog(
-                onDismissRequest = { selectedUri = null },
-                confirmButton = {
-                    TextButton(onClick = { selectedUri = null }) {
-                        Text("Cerrar")
+            val activity = context as? Activity
+            val previousOrientation = remember { activity?.requestedOrientation }
+            Dialog(
+                onDismissRequest = {
+                    isFullscreen = false
+                    selectedUri = null
+                },
+                properties = DialogProperties(usePlatformDefaultWidth = !isFullscreen),
+            ) {
+                val view = LocalView.current
+                DisposableEffect(isFullscreen, view) {
+                    val window = (view.parent as? DialogWindowProvider)?.window
+                    if (isFullscreen && window != null) {
+                        val controller = WindowCompat.getInsetsController(window, window.decorView)
+                        controller.systemBarsBehavior =
+                            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        controller.hide(WindowInsetsCompat.Type.systemBars())
+                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    } else if (window != null) {
+                        WindowCompat.getInsetsController(window, window.decorView)
+                            .show(WindowInsetsCompat.Type.systemBars())
                     }
-                },
-                text = {
-                    AndroidView(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(16f / 9f),
-                        factory = { viewContext ->
-                            PlayerView(viewContext).apply {
-                                this.player = player
-                                useController = true
+                    onDispose {
+                        if (window != null) {
+                            WindowCompat.getInsetsController(window, window.decorView)
+                                .show(WindowInsetsCompat.Type.systemBars())
+                        }
+                        if (isFullscreen) {
+                            activity?.requestedOrientation =
+                                previousOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                        }
+                    }
+                }
+                Surface(
+                    modifier = if (isFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+                    shape = if (isFullscreen) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    Box(
+                        modifier = if (isFullscreen) Modifier.fillMaxSize() else Modifier.padding(16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AndroidView(
+                            modifier = if (isFullscreen) {
+                                Modifier.fillMaxSize()
+                            } else {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(16f / 9f)
+                            },
+                            factory = { viewContext ->
+                                PlayerView(viewContext).apply {
+                                    this.player = player
+                                    useController = true
+                                    setShowRewindButton(true)
+                                    setShowFastForwardButton(true)
+                                }
+                            },
+                            update = { it.player = player },
+                        )
+                        TextButton(
+                            onClick = { isFullscreen = !isFullscreen },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(8.dp),
+                        ) {
+                            Text(if (isFullscreen) "Salir de pantalla completa" else "⛶ Pantalla completa")
+                        }
+                        if (!isFullscreen) {
+                            TextButton(
+                                onClick = { selectedUri = null },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp),
+                            ) {
+                                Text("Cerrar")
                             }
-                        },
-                        update = { it.player = player },
-                    )
-                },
-            )
+                        }
+                    }
+                }
+            }
         }
 
         if (uriToDelete != null) {
