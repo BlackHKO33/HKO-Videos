@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -279,12 +280,15 @@ data object VideosTab : Tab {
                             onClick = { isFullscreen = !isFullscreen },
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .padding(end = 64.dp, bottom = 36.dp),
+                                .padding(
+                                    end = if (isFullscreen) 64.dp else 8.dp,
+                                    bottom = if (isFullscreen) 36.dp else 8.dp,
+                                ),
                         ) {
                             Text(
                                 text = "⛶",
                                 fontSize = 28.sp,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = Color.White,
                             )
                         }
                         if (!isFullscreen) {
@@ -300,7 +304,7 @@ data object VideosTab : Tab {
                                 Text(
                                     text = "×",
                                     fontSize = 32.sp,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = Color.White,
                                 )
                             }
                         }
