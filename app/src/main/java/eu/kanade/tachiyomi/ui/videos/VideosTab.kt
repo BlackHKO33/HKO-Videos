@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.videos
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.graphics.Color as AndroidColor
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -70,6 +69,8 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import tachiyomi.presentation.core.components.material.Scaffold
+
+import android.graphics.Color as AndroidColor
 
 data object VideosTab : Tab {
 
@@ -304,15 +305,13 @@ data object VideosTab : Tab {
                                             bottomMargin = 4.dpToPx(viewContext)
                                         },
                                     )
-                                    setControllerVisibilityListener(
-                                        object : PlayerView.ControllerVisibilityListener {
-                                            override fun onVisibilityChanged(visibility: Int) {
-                                                playerControlsVisible = visibility == View.VISIBLE
-                                                fullscreenButton.visibility =
-                                                    if (playerControlsVisible) View.VISIBLE else View.GONE
-                                            }
-                                        },
-                                    )
+                                    val controllerVisibilityListener =
+                                        PlayerView.ControllerVisibilityListener { visibility ->
+                                            playerControlsVisible = visibility == View.VISIBLE
+                                            fullscreenButton.visibility =
+                                                if (playerControlsVisible) View.VISIBLE else View.GONE
+                                        }
+                                    setControllerVisibilityListener(controllerVisibilityListener)
                                 }
                             },
                             update = {
