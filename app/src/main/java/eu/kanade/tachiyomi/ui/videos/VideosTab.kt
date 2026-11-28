@@ -289,6 +289,13 @@ data object VideosTab : Tab {
                                     )
                                     if (controls != null && centerControls != null) {
                                         listOf(
+                                            androidx.media3.ui.R.id.exo_prev,
+                                            androidx.media3.ui.R.id.exo_next,
+                                        ).forEach { controlId ->
+                                            centerControls.findViewById<android.view.View>(controlId)?.visibility =
+                                                android.view.View.GONE
+                                        }
+                                        listOf(
                                             androidx.media3.ui.R.id.exo_rew,
                                             androidx.media3.ui.R.id.exo_play_pause,
                                             androidx.media3.ui.R.id.exo_ffwd,
@@ -298,18 +305,46 @@ data object VideosTab : Tab {
                                                 controls.addView(
                                                     control,
                                                     android.widget.LinearLayout.LayoutParams(
+                                                        30.dpToPx(viewContext),
                                                         40.dpToPx(viewContext),
-                                                        44.dpToPx(viewContext),
                                                     ),
                                                 )
                                             }
                                         }
                                         centerControls.visibility = android.view.View.GONE
                                     }
-                                    controls?.let { controls ->
+                                    findViewById<android.view.View>(androidx.media3.ui.R.id.exo_fullscreen)?.visibility =
+                                        android.view.View.GONE
+                                    findViewById<android.view.View>(androidx.media3.ui.R.id.exo_minimal_fullscreen)?.visibility =
+                                        android.view.View.GONE
+                                    controls?.let { bottomControls ->
+                                        val fullscreenButton = android.widget.TextView(viewContext).apply {
+                                            text = "⛶"
+                                            textSize = 23f
+                                            setTextColor(android.graphics.Color.WHITE)
+                                            gravity = android.view.Gravity.CENTER
+                                            isClickable = true
+                                            isFocusable = true
+                                            contentDescription = "Pantalla completa"
+                                            setOnClickListener {
+                                                isFullscreen = !isFullscreen
+                                                contentDescription = if (isFullscreen) {
+                                                    "Salir de pantalla completa"
+                                                } else {
+                                                    "Pantalla completa"
+                                                }
+                                            }
+                                        }
+                                        bottomControls.addView(
+                                            fullscreenButton,
+                                            android.widget.LinearLayout.LayoutParams(
+                                                30.dpToPx(viewContext),
+                                                40.dpToPx(viewContext),
+                                            ),
+                                        )
                                         val closeButton = android.widget.TextView(viewContext).apply {
                                             text = "×"
-                                            textSize = 28f
+                                            textSize = 26f
                                             setTextColor(android.graphics.Color.WHITE)
                                             gravity = android.view.Gravity.CENTER
                                             isClickable = true
@@ -320,11 +355,11 @@ data object VideosTab : Tab {
                                                 selectedUri = null
                                             }
                                         }
-                                        controls.addView(
+                                        bottomControls.addView(
                                             closeButton,
                                             android.widget.LinearLayout.LayoutParams(
-                                                48.dpToPx(viewContext),
-                                                48.dpToPx(viewContext),
+                                                30.dpToPx(viewContext),
+                                                40.dpToPx(viewContext),
                                             ),
                                         )
                                     }
