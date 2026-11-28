@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -298,7 +299,7 @@ data object VideosTab : Tab {
                 }
 
                 Surface(
-                    modifier = if (isFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+                    modifier = if (isFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth(0.88f).widthIn(max = 360.dp),
                     shape = if (isFullscreen) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.extraLarge,
                     color = androidx.compose.ui.graphics.Color.Black,
                 ) {
