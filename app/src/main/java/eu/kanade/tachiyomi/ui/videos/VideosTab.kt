@@ -490,7 +490,13 @@ private fun VideoPlayerControls(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         PlayerControlText(
-                            if (isEnded) "↻" else if (isPlaying) "Ⅱ" else "▶",
+                            if (isEnded) {
+                                "↻"
+                            } else if (isPlaying) {
+                                "Ⅱ"
+                            } else {
+                                "▶"
+                            },
                             if (isEnded) "Volver a reproducir" else "Pausar o reanudar",
                             if (isEnded) onReplay else onPlayPause,
                         )
