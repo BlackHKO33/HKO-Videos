@@ -384,7 +384,6 @@ data object VideosTab : Tab {
     }
 }
 
-
 @Composable
 private fun VideoPlayerControls(
     isFullscreen: Boolean,
