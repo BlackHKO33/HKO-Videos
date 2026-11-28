@@ -313,10 +313,14 @@ data object VideosTab : Tab {
                                         }
                                         centerControls.visibility = android.view.View.GONE
                                     }
-                                    findViewById<android.view.View>(androidx.media3.ui.R.id.exo_fullscreen)?.visibility =
-                                        android.view.View.GONE
-                                    findViewById<android.view.View>(androidx.media3.ui.R.id.exo_minimal_fullscreen)?.visibility =
-                                        android.view.View.GONE
+                                    val fullscreenControl = findViewById<android.view.View>(
+                                        androidx.media3.ui.R.id.exo_fullscreen,
+                                    )
+                                    fullscreenControl?.visibility = android.view.View.GONE
+                                    val minimalFullscreenControl = findViewById<android.view.View>(
+                                        androidx.media3.ui.R.id.exo_minimal_fullscreen,
+                                    )
+                                    minimalFullscreenControl?.visibility = android.view.View.GONE
                                     controls?.let { bottomControls ->
                                         val fullscreenButton = android.widget.TextView(viewContext).apply {
                                             text = "⛶"
