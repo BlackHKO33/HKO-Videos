@@ -15,4 +15,11 @@ open class ReaderPage(
     /** Set by a viewer before the download; filled during [Page.State.DownloadImage]. */
     @Volatile
     var downloadStream: DownloadStream? = null
+
+    /** Media kind detected from the server response. */
+    var mediaType: MediaType = MediaType.UNKNOWN
+    var mediaUrl: String? = null
+    var mediaHeaders: Map<String, String> = emptyMap()
+
+    enum class MediaType { IMAGE, VIDEO, UNKNOWN }
 }
