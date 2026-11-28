@@ -30,6 +30,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +67,8 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.extension.model.Extension
+import eu.kanade.tachiyomi.source.video.VideoItem
+import eu.kanade.tachiyomi.source.video.VideoSource
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -96,6 +99,26 @@ data object VideosTab : Tab {
             .filterIsInstance<Extension.Loaded>()
             .flatMap { it.videoSources }
             .distinctBy { it.id }
+        var selectedVideoSource by remember { mutableStateOf<VideoSource?>(null) }
+        var videoSearchText by remember { mutableStateOf("") }
+        var videoSearchQuery by remember { mutableStateOf("") }
+        var onlineVideos by remember { mutableStateOf(emptyList<VideoItem>()) }
+        var isLoadingOnlineVideos by remember { mutableStateOf(false) }
+        var onlineVideoError by remember { mutableStateOf<String?>(null) }
+
+        LaunchedEffect(selectedVideoSource, videoSearchQuery) {
+            val source = selectedVideoSource ?: return@LaunchedEffect
+            isLoadingOnlineVideos = true
+            onlineVideoError = null
+            onlineVideos = emptyList()
+            try {
+                onlineVideos = source.getVideos(page = 1, query = videoSearchQuery).videos
+            } catch (error: Exception) {
+                onlineVideoError = error.localizedMessage ?: "No se pudo cargar el catálogo"
+            } finally {
+                isLoadingOnlineVideos = false
+            }
+        }
         val preferences = remember(context) {
             context.getSharedPreferences("video_library", android.content.Context.MODE_PRIVATE)
         }
@@ -144,31 +167,105 @@ data object VideosTab : Tab {
                     Text("Agregar videos")
                 }
 
-                Text("Fuentes online", style = MaterialTheme.typography.titleMedium)
-                if (videoSources.isEmpty()) {
-                    Text(
-                        text = "No hay fuentes de video instaladas",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                if (selectedVideoSource == null) {
+                    Text("Fuentes online", style = MaterialTheme.typography.titleMedium)
+                    if (videoSources.isEmpty()) {
+                        Text(
+                            text = "No hay fuentes de video instaladas",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            videoSources.forEach { source ->
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedVideoSource = source
+                                            videoSearchText = ""
+                                            videoSearchQuery = ""
+                                        },
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        Text(source.name, style = MaterialTheme.typography.titleSmall)
+                                        Text(
+                                            text = source.lang,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        videoSources.forEach { source ->
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(source.name, style = MaterialTheme.typography.titleSmall)
-                                    Text(
-                                        text = source.lang,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                    TextButton(
+                        onClick = {
+                            selectedVideoSource = null
+                            videoSearchText = ""
+                            videoSearchQuery = ""
+                        },
+                    ) {
+                        Text("‹ Volver a fuentes")
+                    }
+                    Text(selectedVideoSource?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(
+                        value = videoSearchText,
+                        onValueChange = { videoSearchText = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Buscar videos") },
+                    )
+                    Button(
+                        onClick = { videoSearchQuery = videoSearchText.trim() },
+                        enabled = !isLoadingOnlineVideos,
+                    ) {
+                        Text("Buscar")
+                    }
+                    when {
+                        isLoadingOnlineVideos -> {
+                            Text("Cargando catálogo…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        onlineVideoError != null -> {
+                            Text(
+                                onlineVideoError.orEmpty(),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        onlineVideos.isEmpty() -> {
+                            Text(
+                                "No se encontraron videos",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        else -> {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                onlineVideos.forEach { video ->
+                                    Card(modifier = Modifier.fillMaxWidth()) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
+                                            Text(video.title, style = MaterialTheme.typography.titleSmall)
+                                            if (!video.description.isNullOrBlank()) {
+                                                Text(
+                                                    video.description.orEmpty(),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 3,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                if (videoUris.isEmpty()) {
+                if (selectedVideoSource == null && videoUris.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -181,7 +278,7 @@ data object VideosTab : Tab {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                } else {
+                } else if (selectedVideoSource == null) {
                     Text("Mi biblioteca", style = MaterialTheme.typography.titleMedium)
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 148.dp),
