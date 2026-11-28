@@ -215,6 +215,25 @@ data object VideosTab : Tab {
         if (selectedUri != null) {
             val activity = context as? Activity
             val previousOrientation = remember(activity, selectedUri) { activity?.requestedOrientation }
+            var controlsVisible by rememberSaveable(selectedUri) { mutableStateOf(true) }
+            var showPlayerSettings by remember { mutableStateOf(false) }
+            var currentPosition by remember(selectedUri) { mutableStateOf(0L) }
+            var videoDuration by remember(selectedUri) { mutableStateOf(0L) }
+
+            LaunchedEffect(selectedUri, controlsVisible) {
+                while (true) {
+                    currentPosition = player.currentPosition.coerceAtLeast(0L)
+                    videoDuration = player.duration.takeIf { it > 0L } ?: 0L
+                    kotlinx.coroutines.delay(500)
+                }
+            }
+            LaunchedEffect(controlsVisible, isFullscreen, selectedUri) {
+                if (controlsVisible) {
+                    kotlinx.coroutines.delay(3500)
+                    controlsVisible = false
+                }
+            }
+
             Dialog(
                 onDismissRequest = {
                     isFullscreen = false
@@ -255,6 +274,7 @@ data object VideosTab : Tab {
                         }
                     }
                 }
+
                 Surface(
                     modifier = if (isFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
                     shape = if (isFullscreen) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.extraLarge,
@@ -268,118 +288,57 @@ data object VideosTab : Tab {
                             modifier = if (isFullscreen) {
                                 Modifier.fillMaxSize()
                             } else {
-                                Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(16f / 9f)
+                                Modifier.fillMaxWidth().aspectRatio(16f / 9f)
                             },
                             factory = { viewContext ->
                                 PlayerView(viewContext).apply {
                                     this.player = player
-                                    useController = true
-                                    setShowRewindButton(true)
-                                    setShowFastForwardButton(true)
-                                    setFullscreenButtonClickListener { fullscreen ->
-                                        isFullscreen = fullscreen
-                                    }
-
-                                    val bottomControls = findViewById<android.widget.LinearLayout>(
-                                        androidx.media3.ui.R.id.exo_basic_controls,
-                                    )
-                                    val centerControls = findViewById<android.widget.LinearLayout>(
-                                        androidx.media3.ui.R.id.exo_center_controls,
-                                    )
-                                    val controlIds = listOf(
-                                        androidx.media3.ui.R.id.exo_rew,
-                                        androidx.media3.ui.R.id.exo_play_pause,
-                                        androidx.media3.ui.R.id.exo_ffwd,
-                                    )
-                                    if (bottomControls != null && centerControls != null) {
-                                        controlIds.forEach { controlId ->
-                                            centerControls.findViewById<android.view.View>(controlId)?.let { control ->
-                                                (control.parent as? android.view.ViewGroup)?.removeView(control)
-                                                control.tag = when (controlId) {
-                                                    androidx.media3.ui.R.id.exo_rew -> "video_rewind"
-                                                    androidx.media3.ui.R.id.exo_play_pause -> "video_play_pause"
-                                                    else -> "video_fast_forward"
-                                                }
-                                                bottomControls.addView(
-                                                    control,
-                                                    android.widget.LinearLayout.LayoutParams(
-                                                        40.dpToPx(viewContext),
-                                                        44.dpToPx(viewContext),
-                                                    ),
-                                                )
-                                            }
-                                        }
-                                        centerControls.visibility = android.view.View.GONE
-
-                                        findViewById<android.view.View>(
-                                            androidx.media3.ui.R.id.exo_settings,
-                                        )?.tag = "video_settings"
-
-                                        listOf(
-                                            androidx.media3.ui.R.id.exo_fullscreen,
-                                            androidx.media3.ui.R.id.exo_minimal_fullscreen,
-                                        ).forEach { id ->
-                                            findViewById<android.view.View>(id)?.visibility =
-                                                android.view.View.GONE
-                                        }
-
-                                        val fullscreenButton = android.widget.TextView(viewContext).apply {
-                                            tag = "video_fullscreen"
-                                            text = "⛶"
-                                            textSize = 23f
-                                            setTextColor(android.graphics.Color.WHITE)
-                                            gravity = android.view.Gravity.CENTER
-                                            isClickable = true
-                                            isFocusable = true
-                                            contentDescription = "Pantalla completa"
-                                            setOnClickListener { isFullscreen = !isFullscreen }
-                                        }
-                                        bottomControls.addView(
-                                            fullscreenButton,
-                                            android.widget.LinearLayout.LayoutParams(
-                                                40.dpToPx(viewContext),
-                                                44.dpToPx(viewContext),
-                                            ),
-                                        )
-
-                                        val closeButton = android.widget.TextView(viewContext).apply {
-                                            tag = "video_close"
-                                            text = "×"
-                                            textSize = 26f
-                                            setTextColor(android.graphics.Color.WHITE)
-                                            gravity = android.view.Gravity.CENTER
-                                            isClickable = true
-                                            isFocusable = true
-                                            contentDescription = "Cerrar reproductor"
-                                            setOnClickListener {
-                                                isFullscreen = false
-                                                selectedUri = null
-                                            }
-                                        }
-                                        bottomControls.addView(
-                                            closeButton,
-                                            android.widget.LinearLayout.LayoutParams(
-                                                40.dpToPx(viewContext),
-                                                44.dpToPx(viewContext),
-                                            ),
-                                        )
-                                    }
+                                    useController = false
+                                    setShutterBackgroundColor(android.graphics.Color.BLACK)
+                                    setOnClickListener { controlsVisible = !controlsVisible }
                                 }
                             },
                             update = { playerView ->
                                 playerView.player = player
-                                playerView.findViewWithTag<android.view.View>("video_rewind")?.visibility =
-                                    if (isFullscreen) android.view.View.VISIBLE else android.view.View.GONE
-                                playerView.findViewWithTag<android.view.View>("video_fast_forward")?.visibility =
-                                    if (isFullscreen) android.view.View.VISIBLE else android.view.View.GONE
-                                playerView.findViewWithTag<android.view.View>("video_settings")?.visibility =
-                                    if (isFullscreen) android.view.View.VISIBLE else android.view.View.GONE
-                                playerView.findViewWithTag<android.view.View>("video_fullscreen")?.contentDescription =
-                                    if (isFullscreen) "Salir de pantalla completa" else "Pantalla completa"
+                                playerView.useController = false
                             },
                         )
+
+                        if (controlsVisible) {
+                            VideoPlayerControls(
+                                isFullscreen = isFullscreen,
+                                isPlaying = player.isPlaying,
+                                currentPosition = currentPosition,
+                                duration = videoDuration,
+                                showSettings = showPlayerSettings,
+                                onPlayPause = {
+                                    if (player.isPlaying) player.pause() else player.play()
+                                },
+                                onSeek = { position ->
+                                    player.seekTo(position)
+                                    currentPosition = position
+                                },
+                                onFullscreen = { isFullscreen = !isFullscreen },
+                                onClose = {
+                                    isFullscreen = false
+                                    selectedUri = null
+                                },
+                                onRewind = { player.seekTo((player.currentPosition - 5_000L).coerceAtLeast(0L)) },
+                                onForward = {
+                                    player.seekTo((player.currentPosition + 15_000L).coerceAtMost(videoDuration))
+                                },
+                                onSettings = { showPlayerSettings = !showPlayerSettings },
+                                onSpeed = { speed ->
+                                    player.setPlaybackSpeed(speed)
+                                    showPlayerSettings = false
+                                },
+                                onSurfaceTap = { controlsVisible = false },
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier.fillMaxSize().clickable { controlsVisible = true },
+                            )
+                        }
                     }
                 }
             }
@@ -421,6 +380,127 @@ data object VideosTab : Tab {
                 },
             )
         }
+    }
+}
+
+
+@Composable
+private fun VideoPlayerControls(
+    isFullscreen: Boolean,
+    isPlaying: Boolean,
+    currentPosition: Long,
+    duration: Long,
+    showSettings: Boolean,
+    onPlayPause: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onFullscreen: () -> Unit,
+    onClose: () -> Unit,
+    onRewind: () -> Unit,
+    onForward: () -> Unit,
+    onSettings: () -> Unit,
+    onSpeed: (Float) -> Unit,
+    onSurfaceTap: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.78f))
+                .padding(horizontal = if (isFullscreen) 20.dp else 8.dp, vertical = 6.dp),
+        ) {
+            androidx.compose.material3.Slider(
+                value = if (duration > 0L) currentPosition.coerceIn(0L, duration).toFloat() else 0f,
+                onValueChange = { onSeek(it.toLong()) },
+                valueRange = 0f..(duration.coerceAtLeast(1L).toFloat()),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                if (isFullscreen) {
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        PlayerControlText(if (isPlaying) "Ⅱ" else "▶", "Pausar o reanudar", onPlayPause)
+                        Text(
+                            text = "${formatVideoTime(currentPosition)} / ${formatVideoTime(duration)}",
+                            color = androidx.compose.ui.graphics.Color.White,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        PlayerControlText("↶ 5", "Retroceder 5 segundos", onRewind)
+                        PlayerControlText("15 ↷", "Adelantar 15 segundos", onForward)
+                        Box {
+                            PlayerControlText("⚙", "Configuración", onSettings)
+                            androidx.compose.material3.DropdownMenu(
+                                expanded = showSettings,
+                                onDismissRequest = onSettings,
+                            ) {
+                                listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text(if (speed == 1f) "Velocidad normal" else "${speed}x") },
+                                        onClick = { onSpeed(speed) },
+                                    )
+                                }
+                            }
+                        }
+                        PlayerControlText("⛶", "Salir de pantalla completa", onFullscreen)
+                    }
+                } else {
+                    Text(
+                        text = "${formatVideoTime(currentPosition)} / ${formatVideoTime(duration)}",
+                        color = androidx.compose.ui.graphics.Color.White,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        PlayerControlText(if (isPlaying) "Ⅱ" else "▶", "Pausar o reanudar", onPlayPause)
+                        PlayerControlText("⛶", "Pantalla completa", onFullscreen)
+                        PlayerControlText("×", "Cerrar reproductor", onClose)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerControlText(
+    symbol: String,
+    description: String,
+    onClick: () -> Unit,
+) {
+    Text(
+        text = symbol,
+        color = androidx.compose.ui.graphics.Color.White,
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(horizontal = 5.dp, vertical = 7.dp),
+    )
+}
+
+private fun formatVideoTime(milliseconds: Long): String {
+    val totalSeconds = (milliseconds.coerceAtLeast(0L) / 1000L)
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(hours, minutes, seconds)
+    } else {
+        "%02d:%02d".format(minutes, seconds)
     }
 }
 
