@@ -65,6 +65,8 @@ import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.extension.model.Extension
+import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.presentation.core.components.material.Scaffold
 
@@ -85,9 +87,13 @@ data object VideosTab : Tab {
     @Composable
     override fun Content() {
         val context = LocalContext.current
-        val extensionManager = remember { metroGraph().extensionManager }
-        val loadedExtensions by extensionManager.loadedExtensionsFlow.collectAsState(initial = emptyList())
-        val videoSources = loadedExtensions.flatMap { it.videoSources }.distinctBy { it.id }
+        val appGraph: AppGraph = remember { metroGraph() }
+        val extensionManager = appGraph.extensionManager
+        val loadedExtensions by extensionManager.loadedExtensionsFlow.collectAsState(initial = emptyList<Extension>())
+        val videoSources = loadedExtensions
+            .filterIsInstance<Extension.Loaded>()
+            .flatMap { it.videoSources }
+            .distinctBy { it.id }
         val preferences = remember(context) {
             context.getSharedPreferences("video_library", android.content.Context.MODE_PRIVATE)
         }
