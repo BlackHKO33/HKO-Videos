@@ -4,6 +4,11 @@ import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
+import androidx.media3.common.MediaItem
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.PlayerView
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updateMargins
@@ -54,6 +59,9 @@ class WebtoonPageHolder(
      * Error layout to show when the image fails to load.
      */
     private var errorLayout: ReaderPageErrorView? = null
+
+    private var videoPlayer: ExoPlayer? = null
+    private var videoPlayerView: PlayerView? = null
 
     /**
      * Getter to retrieve the height of the recycler view.
@@ -111,6 +119,7 @@ class WebtoonPageHolder(
         loadJob = null
 
         removeErrorLayout()
+        releaseVideoPlayer()
         frame.recycle()
         progressIndicator.setProgress(0)
         progressContainer.isVisible = true
@@ -147,6 +156,34 @@ class WebtoonPageHolder(
         }
     }
 
+    private fun showVideoPlayer(page: ReaderPage) {
+        val videoUrl = page.mediaUrl ?: return
+        if (videoPlayer != null) return
+
+        val httpDataSourceFactory = DefaultHttpDataSource.Factory()
+            .setDefaultRequestProperties(page.mediaHeaders)
+        val player = ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(httpDataSourceFactory))
+            .build()
+        val playerView = PlayerView(context).apply {
+            useController = true
+        }
+        playerView.player = player
+        frame.addView(playerView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        videoPlayer = player
+        videoPlayerView = playerView
+        player.setMediaItem(MediaItem.fromUri(videoUrl))
+        player.prepare()
+        player.playWhenReady = true
+    }
+
+    private fun releaseVideoPlayer() {
+        videoPlayerView?.let(frame::removeView)
+        videoPlayerView = null
+        videoPlayer?.release()
+        videoPlayer = null
+    }
+
     /**
      * Called when the page is queued.
      */
@@ -180,7 +217,15 @@ class WebtoonPageHolder(
     private suspend fun setImage() {
         progressIndicator.setProgress(0)
 
-        val streamFn = page?.stream ?: return
+        val currentPage = page ?: return
+        if (currentPage.mediaType == ReaderPage.MediaType.VIDEO) {
+            progressContainer.isVisible = false
+            removeErrorLayout()
+            showVideoPlayer(currentPage)
+            return
+        }
+
+        val streamFn = currentPage.stream ?: return
 
         try {
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }

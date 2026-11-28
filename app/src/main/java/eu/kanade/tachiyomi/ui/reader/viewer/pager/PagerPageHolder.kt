@@ -3,7 +3,11 @@ package eu.kanade.tachiyomi.ui.reader.viewer.pager
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.Gravity
-import android.widget.TextView
+import androidx.media3.common.MediaItem
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.PlayerView
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageErrorView
@@ -49,6 +53,9 @@ class PagerPageHolder(
      */
     private var errorLayout: ReaderPageErrorView? = null
 
+    private var videoPlayer: ExoPlayer? = null
+    private var videoPlayerView: PlayerView? = null
+
     private val scope = MainScope()
 
     /**
@@ -69,6 +76,7 @@ class PagerPageHolder(
         super.onDetachedFromWindow()
         loadJob?.cancel()
         loadJob = null
+        releaseVideoPlayer()
     }
 
     private fun initProgressIndicator() {
@@ -145,13 +153,7 @@ class PagerPageHolder(
         if (page.mediaType == ReaderPage.MediaType.VIDEO) {
             progressIndicator?.hide()
             removeErrorLayout()
-            val notice = TextView(context).apply {
-                text = "Video detectado. La reproducción se integrará en el siguiente paso."
-                gravity = Gravity.CENTER
-                setTextColor(android.graphics.Color.WHITE)
-                textSize = 16f
-            }
-            addView(notice, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            showVideoPlayer()
             return
         }
 
@@ -195,6 +197,35 @@ class PagerPageHolder(
                 setError(e)
             }
         }
+    }
+
+    private fun showVideoPlayer() {
+        val videoUrl = page.mediaUrl ?: return
+        if (videoPlayer != null) return
+
+        val httpDataSourceFactory = DefaultHttpDataSource.Factory()
+            .setDefaultRequestProperties(page.mediaHeaders)
+        val player = ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(httpDataSourceFactory))
+            .build()
+        val playerView = PlayerView(context).apply {
+            useController = true
+            player = this@PagerPageHolder.videoPlayer
+        }
+        player.player = player
+        addView(playerView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        videoPlayer = player
+        videoPlayerView = playerView
+        player.setMediaItem(MediaItem.fromUri(videoUrl))
+        player.prepare()
+        player.playWhenReady = true
+    }
+
+    private fun releaseVideoPlayer() {
+        videoPlayerView?.let(::removeView)
+        videoPlayerView = null
+        videoPlayer?.release()
+        videoPlayer = null
     }
 
     /**
