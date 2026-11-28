@@ -208,11 +208,9 @@ class PagerPageHolder(
         val player = ExoPlayer.Builder(context)
             .setMediaSourceFactory(DefaultMediaSourceFactory(httpDataSourceFactory))
             .build()
-        val playerView = PlayerView(context).apply {
-            useController = true
-            player = this@PagerPageHolder.videoPlayer
-        }
-        player.player = player
+        val playerView = PlayerView(context)
+        playerView.useController = true
+        playerView.player = player
         addView(playerView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         videoPlayer = player
         videoPlayerView = playerView
