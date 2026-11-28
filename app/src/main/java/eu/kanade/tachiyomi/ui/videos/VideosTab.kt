@@ -80,10 +80,19 @@ data object VideosTab : Tab {
     @Composable
     override fun Content() {
         val context = LocalContext.current
-        var videoUris by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        val preferences = remember(context) {
+            context.getSharedPreferences("video_library", android.content.Context.MODE_PRIVATE)
+        }
+        var videoUris by remember(preferences) {
+            mutableStateOf(preferences.getStringSet("video_uris", emptySet()).orEmpty().toList())
+        }
         var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }
         var uriToDelete by rememberSaveable { mutableStateOf<String?>(null) }
         var isFullscreen by rememberSaveable { mutableStateOf(false) }
+
+        LaunchedEffect(videoUris) {
+            preferences.edit().putStringSet("video_uris", videoUris.toSet()).apply()
+        }
 
         val picker = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenMultipleDocuments(),
