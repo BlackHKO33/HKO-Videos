@@ -87,9 +87,9 @@ data object VideosTab : Tab {
     @Composable
     override fun Content() {
         val context = LocalContext.current
-        val appGraph: AppGraph = remember { metroGraph() }
+        val appGraph: AppGraph = remember(context) { context.metroGraph<AppGraph>() }
         val extensionManager = appGraph.extensionManager
-        val loadedExtensions by extensionManager.loadedExtensionsFlow.collectAsState(initial = emptyList<Extension>())
+        val loadedExtensions by extensionManager.loadedExtensionsFlow.collectAsState(initial = emptyList<Extension.Loaded>())
         val videoSources = loadedExtensions
             .filterIsInstance<Extension.Loaded>()
             .flatMap { it.videoSources }
