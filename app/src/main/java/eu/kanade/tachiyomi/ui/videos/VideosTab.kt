@@ -21,8 +21,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -92,6 +92,8 @@ data object VideosTab : Tab {
         var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }
         var uriToDelete by rememberSaveable { mutableStateOf<String?>(null) }
         var isFullscreen by rememberSaveable { mutableStateOf(false) }
+        var isVideoEnded by rememberSaveable(selectedUri) { mutableStateOf(false) }
+        var videoAspectRatio by remember(selectedUri) { mutableStateOf(16f / 9f) }
 
         LaunchedEffect(videoUris) {
             preferences.edit().putStringSet("video_uris", videoUris.toSet()).apply()
@@ -222,8 +224,6 @@ data object VideosTab : Tab {
             var showPlayerSettings by remember { mutableStateOf(false) }
             var currentPosition by remember(selectedUri) { mutableStateOf(0L) }
             var videoDuration by remember(selectedUri) { mutableStateOf(0L) }
-            var isVideoEnded by remember(selectedUri) { mutableStateOf(false) }
-            var videoAspectRatio by remember(selectedUri) { mutableStateOf(16f / 9f) }
 
             DisposableEffect(player, selectedUri) {
                 val listener = object : androidx.media3.common.Player.Listener {
@@ -299,12 +299,24 @@ data object VideosTab : Tab {
                 }
 
                 Surface(
-                    modifier = if (isFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth(0.88f).widthIn(max = 360.dp),
+                    modifier = if (isFullscreen) {
+                        Modifier.fillMaxSize()
+                    } else {
+                        Modifier.fillMaxWidth(
+                            0.88f,
+                        ).widthIn(max = 360.dp)
+                    },
                     shape = if (isFullscreen) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.extraLarge,
                     color = androidx.compose.ui.graphics.Color.Black,
                 ) {
                     Box(
-                        modifier = if (isFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().heightIn(max = 560.dp).aspectRatio(videoAspectRatio),
+                        modifier = if (isFullscreen) {
+                            Modifier.fillMaxSize()
+                        } else {
+                            Modifier.fillMaxWidth().heightIn(
+                                max = 560.dp,
+                            ).aspectRatio(videoAspectRatio)
+                        },
                         contentAlignment = Alignment.Center,
                     ) {
                         AndroidView(
@@ -337,7 +349,11 @@ data object VideosTab : Tab {
                                         player.seekTo(0L)
                                         player.play()
                                         isVideoEnded = false
-                                    } else if (player.isPlaying) player.pause() else player.play()
+                                    } else if (player.isPlaying) {
+                                        player.pause()
+                                    } else {
+                                        player.play()
+                                    }
                                 },
                                 onReplay = {
                                     player.seekTo(0L)
@@ -473,7 +489,11 @@ private fun VideoPlayerControls(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        PlayerControlText(if (isEnded) "↻" else if (isPlaying) "Ⅱ" else "▶", if (isEnded) "Volver a reproducir" else "Pausar o reanudar", if (isEnded) onReplay else onPlayPause)
+                        PlayerControlText(
+                            if (isEnded) "↻" else if (isPlaying) "Ⅱ" else "▶",
+                            if (isEnded) "Volver a reproducir" else "Pausar o reanudar",
+                            if (isEnded) onReplay else onPlayPause,
+                        )
                         Text(
                             text = "${formatVideoTime(currentPosition)} / ${formatVideoTime(duration)}",
                             color = androidx.compose.ui.graphics.Color.White,
