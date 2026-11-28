@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +65,7 @@ import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
+import mihon.core.metro.metroGraph
 import tachiyomi.presentation.core.components.material.Scaffold
 
 data object VideosTab : Tab {
@@ -83,6 +85,9 @@ data object VideosTab : Tab {
     @Composable
     override fun Content() {
         val context = LocalContext.current
+        val extensionManager = remember { metroGraph().extensionManager }
+        val loadedExtensions by extensionManager.loadedExtensionsFlow.collectAsState(initial = emptyList())
+        val videoSources = loadedExtensions.flatMap { it.videoSources }.distinctBy { it.id }
         val preferences = remember(context) {
             context.getSharedPreferences("video_library", android.content.Context.MODE_PRIVATE)
         }
@@ -129,6 +134,30 @@ data object VideosTab : Tab {
             ) {
                 Button(onClick = { picker.launch(arrayOf("video/*")) }) {
                     Text("Agregar videos")
+                }
+
+                Text("Fuentes online", style = MaterialTheme.typography.titleMedium)
+                if (videoSources.isEmpty()) {
+                    Text(
+                        text = "No hay fuentes de video instaladas",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        videoSources.forEach { source ->
+                            Card(modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(source.name, style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        text = source.lang,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 if (videoUris.isEmpty()) {
