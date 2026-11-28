@@ -346,6 +346,9 @@ data object VideosTab : Tab {
     }
 }
 
+private fun Int.dpToPx(context: android.content.Context): Int =
+    (this * context.resources.displayMetrics.density).toInt()
+
 @Composable
 private fun VideoThumbnail(
     uri: Uri,
