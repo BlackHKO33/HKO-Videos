@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.view.Gravity
+import android.widget.TextView
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageErrorView
@@ -140,10 +142,22 @@ class PagerPageHolder(
     private suspend fun setImage() {
         progressIndicator?.setProgress(0)
 
+        if (page.mediaType == ReaderPage.MediaType.VIDEO) {
+            progressIndicator?.hide()
+            removeErrorLayout()
+            val notice = TextView(context).apply {
+                text = "Video detectado. La reproducción se integrará en el siguiente paso."
+                gravity = Gravity.CENTER
+                setTextColor(android.graphics.Color.WHITE)
+                textSize = 16f
+            }
+            addView(notice, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            return
+        }
+
         val streamFn = page.stream ?: return
 
-        try {
-            val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
+        try {            val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
             // Splitting, merging and sampling the background decode the image, which is CPU work
             val (source, isAnimated, background) = withContext(Dispatchers.Default) {
                 val source = viewer.simplePaged.processPagedImage(item, buffer, viewer is L2RPagerViewer) {
