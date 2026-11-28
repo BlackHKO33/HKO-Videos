@@ -281,48 +281,52 @@ data object VideosTab : Tab {
                                     setFullscreenButtonClickListener { fullscreen ->
                                         isFullscreen = fullscreen
                                     }
-                                    val controls = findViewById<android.widget.LinearLayout>(
+
+                                    val bottomControls = findViewById<android.widget.LinearLayout>(
                                         androidx.media3.ui.R.id.exo_basic_controls,
                                     )
                                     val centerControls = findViewById<android.widget.LinearLayout>(
                                         androidx.media3.ui.R.id.exo_center_controls,
                                     )
-                                    if (controls != null && centerControls != null) {
-                                        listOf(
-                                            androidx.media3.ui.R.id.exo_prev,
-                                            androidx.media3.ui.R.id.exo_next,
-                                        ).forEach { controlId ->
-                                            centerControls.findViewById<android.view.View>(controlId)?.visibility =
-                                                android.view.View.GONE
-                                        }
-                                        listOf(
-                                            androidx.media3.ui.R.id.exo_rew,
-                                            androidx.media3.ui.R.id.exo_play_pause,
-                                            androidx.media3.ui.R.id.exo_ffwd,
-                                        ).forEach { controlId ->
+                                    val controlIds = listOf(
+                                        androidx.media3.ui.R.id.exo_rew,
+                                        androidx.media3.ui.R.id.exo_play_pause,
+                                        androidx.media3.ui.R.id.exo_ffwd,
+                                    )
+                                    if (bottomControls != null && centerControls != null) {
+                                        controlIds.forEach { controlId ->
                                             centerControls.findViewById<android.view.View>(controlId)?.let { control ->
                                                 (control.parent as? android.view.ViewGroup)?.removeView(control)
-                                                controls.addView(
+                                                control.tag = when (controlId) {
+                                                    androidx.media3.ui.R.id.exo_rew -> "video_rewind"
+                                                    androidx.media3.ui.R.id.exo_play_pause -> "video_play_pause"
+                                                    else -> "video_fast_forward"
+                                                }
+                                                bottomControls.addView(
                                                     control,
                                                     android.widget.LinearLayout.LayoutParams(
-                                                        30.dpToPx(viewContext),
                                                         40.dpToPx(viewContext),
+                                                        44.dpToPx(viewContext),
                                                     ),
                                                 )
                                             }
                                         }
                                         centerControls.visibility = android.view.View.GONE
-                                    }
-                                    val fullscreenControl = findViewById<android.view.View>(
-                                        androidx.media3.ui.R.id.exo_fullscreen,
-                                    )
-                                    fullscreenControl?.visibility = android.view.View.GONE
-                                    val minimalFullscreenControl = findViewById<android.view.View>(
-                                        androidx.media3.ui.R.id.exo_minimal_fullscreen,
-                                    )
-                                    minimalFullscreenControl?.visibility = android.view.View.GONE
-                                    controls?.let { bottomControls ->
+
+                                        findViewById<android.view.View>(
+                                            androidx.media3.ui.R.id.exo_settings,
+                                        )?.tag = "video_settings"
+
+                                        listOf(
+                                            androidx.media3.ui.R.id.exo_fullscreen,
+                                            androidx.media3.ui.R.id.exo_minimal_fullscreen,
+                                        ).forEach { id ->
+                                            findViewById<android.view.View>(id)?.visibility =
+                                                android.view.View.GONE
+                                        }
+
                                         val fullscreenButton = android.widget.TextView(viewContext).apply {
+                                            tag = "video_fullscreen"
                                             text = "⛶"
                                             textSize = 23f
                                             setTextColor(android.graphics.Color.WHITE)
@@ -330,23 +334,18 @@ data object VideosTab : Tab {
                                             isClickable = true
                                             isFocusable = true
                                             contentDescription = "Pantalla completa"
-                                            setOnClickListener {
-                                                isFullscreen = !isFullscreen
-                                                contentDescription = if (isFullscreen) {
-                                                    "Salir de pantalla completa"
-                                                } else {
-                                                    "Pantalla completa"
-                                                }
-                                            }
+                                            setOnClickListener { isFullscreen = !isFullscreen }
                                         }
                                         bottomControls.addView(
                                             fullscreenButton,
                                             android.widget.LinearLayout.LayoutParams(
-                                                30.dpToPx(viewContext),
                                                 40.dpToPx(viewContext),
+                                                44.dpToPx(viewContext),
                                             ),
                                         )
+
                                         val closeButton = android.widget.TextView(viewContext).apply {
+                                            tag = "video_close"
                                             text = "×"
                                             textSize = 26f
                                             setTextColor(android.graphics.Color.WHITE)
@@ -362,15 +361,23 @@ data object VideosTab : Tab {
                                         bottomControls.addView(
                                             closeButton,
                                             android.widget.LinearLayout.LayoutParams(
-                                                30.dpToPx(viewContext),
                                                 40.dpToPx(viewContext),
+                                                44.dpToPx(viewContext),
                                             ),
                                         )
                                     }
                                 }
                             },
-                            update = {
-                                it.player = player
+                            update = { playerView ->
+                                playerView.player = player
+                                playerView.findViewWithTag<android.view.View>("video_rewind")?.visibility =
+                                    if (isFullscreen) android.view.View.VISIBLE else android.view.View.GONE
+                                playerView.findViewWithTag<android.view.View>("video_fast_forward")?.visibility =
+                                    if (isFullscreen) android.view.View.VISIBLE else android.view.View.GONE
+                                playerView.findViewWithTag<android.view.View>("video_settings")?.visibility =
+                                    if (isFullscreen) android.view.View.VISIBLE else android.view.View.GONE
+                                playerView.findViewWithTag<android.view.View>("video_fullscreen")?.contentDescription =
+                                    if (isFullscreen) "Salir de pantalla completa" else "Pantalla completa"
                             },
                         )
                     }
