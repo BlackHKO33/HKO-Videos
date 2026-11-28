@@ -232,18 +232,27 @@ internal class HttpPageLoader(
                 try {
                     val response = source.getImage(page)
                     val type = response.body.contentType()
-                    val contentType = if (type != null) type.type + "/" + type.subtype else response.header("Content-Type").orEmpty()
+                    val contentType = if (type != null) {
+                        type.type + "/" + type.subtype
+                    } else {
+                        response.header("Content-Type").orEmpty()
+                    }
                     if (contentType.startsWith("video/", ignoreCase = true)) {
                         page.mediaType = ReaderPage.MediaType.VIDEO
                         page.mediaUrl = response.request.url.toString()
-                        page.mediaHeaders = response.request.headers.toMultimap().mapValues { it.value.joinToString(",") }
+                        page.mediaHeaders = response.request.headers.toMultimap()
+                            .mapValues { it.value.joinToString(",") }
                         response.close()
                         live?.finish()
                         page.downloadStream = null
                         page.status = Page.State.Ready
                         return
                     }
-                    page.mediaType = if (contentType.startsWith("image/", ignoreCase = true)) ReaderPage.MediaType.IMAGE else ReaderPage.MediaType.UNKNOWN
+                    page.mediaType = if (contentType.startsWith("image/", ignoreCase = true)) {
+                        ReaderPage.MediaType.IMAGE
+                    } else {
+                        ReaderPage.MediaType.UNKNOWN
+                    }
                     chapterCache.putImage(imageUrl, response, live).also { live?.finish() }
                 } catch (e: Throwable) {
                     live?.finish(e)
