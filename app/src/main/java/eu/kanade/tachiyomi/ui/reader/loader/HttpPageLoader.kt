@@ -225,12 +225,26 @@ internal class HttpPageLoader(
             }
             val imageUrl = page.imageUrl!!
 
-            val file = chapterCache.getImageFile(imageUrl).takeUnless { force } ?: run {
+            val cachedFile = chapterCache.getImageFile(imageUrl).takeUnless { force }
+            val file = cachedFile ?: run {
                 val live = page.downloadStream
                 page.status = Page.State.DownloadImage
                 try {
-                    chapterCache.putImage(imageUrl, source.getImage(page), live)
-                        .also { live?.finish() }
+                    val response = source.getImage(page)
+                    val type = response.body.contentType()
+                    val contentType = if (type != null) type.type + "/" + type.subtype else response.header("Content-Type").orEmpty()
+                    if (contentType.startsWith("video/", ignoreCase = true)) {
+                        page.mediaType = ReaderPage.MediaType.VIDEO
+                        page.mediaUrl = response.request.url.toString()
+                        page.mediaHeaders = response.request.headers.toMultimap().mapValues { it.value.joinToString(",") }
+                        response.close()
+                        live?.finish()
+                        page.downloadStream = null
+                        page.status = Page.State.Ready
+                        return
+                    }
+                    page.mediaType = if (contentType.startsWith("image/", ignoreCase = true)) ReaderPage.MediaType.IMAGE else ReaderPage.MediaType.UNKNOWN
+                    chapterCache.putImage(imageUrl, response, live).also { live?.finish() }
                 } catch (e: Throwable) {
                     live?.finish(e)
                     throw e
@@ -238,6 +252,7 @@ internal class HttpPageLoader(
             }
 
             page.downloadStream = null
+            if (cachedFile != null) page.mediaType = ReaderPage.MediaType.UNKNOWN
             page.stream = {
                 try {
                     file.inputStream()
