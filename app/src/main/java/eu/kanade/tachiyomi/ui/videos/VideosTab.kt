@@ -307,7 +307,11 @@ data object VideosTab : Tab {
                         ).widthIn(max = 360.dp)
                     },
                     shape = if (isFullscreen) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.extraLarge,
-                    color = androidx.compose.ui.graphics.Color.Black,
+                    color = if (isFullscreen) {
+                        androidx.compose.ui.graphics.Color.Black
+                    } else {
+                        androidx.compose.ui.graphics.Color(0xFF202A30)
+                    },
                 ) {
                     Box(
                         modifier = if (isFullscreen) {
@@ -315,7 +319,7 @@ data object VideosTab : Tab {
                         } else {
                             Modifier.fillMaxWidth().heightIn(
                                 max = 560.dp,
-                            ).aspectRatio(videoAspectRatio)
+                            ).aspectRatio(videoAspectRatio).padding(12.dp)
                         },
                         contentAlignment = Alignment.Center,
                     ) {
