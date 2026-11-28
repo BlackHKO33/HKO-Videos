@@ -10,6 +10,8 @@ import eu.kanade.domain.extension.interactor.TrustExtension
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceFactory
+import eu.kanade.tachiyomi.source.video.VideoSource
+import eu.kanade.tachiyomi.source.video.VideoSourceFactory
 import eu.kanade.tachiyomi.util.lang.Hash
 import eu.kanade.tachiyomi.util.storage.copyAndSetReadOnlyTo
 import kotlinx.coroutines.Dispatchers
@@ -401,31 +403,46 @@ internal object ExtensionLoader {
             return notLoaded(Extension.NotLoaded.Reason.Malformed, libVersion)
         }
 
-        val sources = sourceClasses
-            .split(";")
-            .map {
-                val sourceClass = it.trim()
-                if (sourceClass.startsWith(".")) {
-                    pkgInfo.packageName + sourceClass
-                } else {
-                    sourceClass
-                }
+        val sources = mutableListOf<Source>()
+        val videoSources = mutableListOf<VideoSource>()
+        sourceClasses.split(";").forEach { className ->
+            val sourceClass = className.trim().let {
+                if (it.startsWith(".")) pkgInfo.packageName + it else it
             }
-            .flatMap {
-                try {
-                    when (val obj = Class.forName(it, false, classLoader).getDeclaredConstructor().newInstance()) {
-                        is Source -> listOf(obj)
-                        is SourceFactory -> obj.createSources()
-                        else -> throw Exception("Unknown source class type: ${obj.javaClass}")
+            try {
+                val obj = Class.forName(sourceClass, false, classLoader).getDeclaredConstructor().newInstance()
+                var recognized = false
+                when (obj) {
+                    is Source -> {
+                        sources += obj
+                        recognized = true
                     }
-                } catch (e: Throwable) {
-                    logcat(LogPriority.ERROR, e) { "Extension load error: $extName ($it)" }
-                    return notLoaded(
-                        Extension.NotLoaded.Reason.Failed(e.rootMessage, e.stackTraceToString()),
-                        libVersion,
-                    )
+                    is SourceFactory -> {
+                        sources += obj.createSources()
+                        recognized = true
+                    }
                 }
+                when (obj) {
+                    is VideoSource -> {
+                        videoSources += obj
+                        recognized = true
+                    }
+                    is VideoSourceFactory -> {
+                        videoSources += obj.createVideoSources()
+                        recognized = true
+                    }
+                }
+                if (!recognized) {
+                    throw Exception("Unknown source class type: ${obj.javaClass}")
+                }
+            } catch (e: Throwable) {
+                logcat(LogPriority.ERROR, e) { "Extension load error: $extName ($sourceClass)" }
+                return notLoaded(
+                    Extension.NotLoaded.Reason.Failed(e.rootMessage, e.stackTraceToString()),
+                    libVersion,
+                )
             }
+        }
 
         val langs = sources.map { it.lang }.toSet()
         val lang = when (langs.size) {
@@ -444,6 +461,7 @@ internal object ExtensionLoader {
             contentWarning = contentWarning,
             sources = sources,
             pkgFactory = metaData.getString(METADATA_SOURCE_FACTORY),
+            videoSources = videoSources,
             isShared = extensionInfo.isShared,
             signatures = signatures,
             store = store,

@@ -17,7 +17,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(projects.sourceApi)
+    api(projects.sourceApi)
     implementation(projects.core.common)
     implementation(projects.core.metro)
 
