@@ -281,9 +281,32 @@ data object VideosTab : Tab {
                                     setFullscreenButtonClickListener { fullscreen ->
                                         isFullscreen = fullscreen
                                     }
-                                    findViewById<android.widget.LinearLayout>(
+                                    val controls = findViewById<android.widget.LinearLayout>(
                                         androidx.media3.ui.R.id.exo_basic_controls,
-                                    )?.let { controls ->
+                                    )
+                                    val centerControls = findViewById<android.widget.LinearLayout>(
+                                        androidx.media3.ui.R.id.exo_center_controls,
+                                    )
+                                    if (controls != null && centerControls != null) {
+                                        listOf(
+                                            androidx.media3.ui.R.id.exo_rew,
+                                            androidx.media3.ui.R.id.exo_play_pause,
+                                            androidx.media3.ui.R.id.exo_ffwd,
+                                        ).forEach { controlId ->
+                                            centerControls.findViewById<android.view.View>(controlId)?.let { control ->
+                                                (control.parent as? android.view.ViewGroup)?.removeView(control)
+                                                controls.addView(
+                                                    control,
+                                                    android.widget.LinearLayout.LayoutParams(
+                                                        40.dpToPx(viewContext),
+                                                        44.dpToPx(viewContext),
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                        centerControls.visibility = android.view.View.GONE
+                                    }
+                                    controls?.let { controls ->
                                         val closeButton = android.widget.TextView(viewContext).apply {
                                             text = "×"
                                             textSize = 28f
