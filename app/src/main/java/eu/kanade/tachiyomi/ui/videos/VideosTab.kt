@@ -208,8 +208,6 @@ data object VideosTab : Tab {
             if (uri == null) {
                 player.clearMediaItems()
             } else {
-                isVideoEnded = false
-                videoAspectRatio = 16f / 9f
                 player.setMediaItem(MediaItem.fromUri(uri))
                 player.prepare()
                 player.playWhenReady = true
