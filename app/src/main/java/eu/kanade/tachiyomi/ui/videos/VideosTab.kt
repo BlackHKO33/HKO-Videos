@@ -6,10 +6,6 @@ import android.content.pm.ActivityInfo
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
-import android.view.Gravity
-import android.view.View
-import android.widget.FrameLayout
-import android.widget.TextView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.graphics.res.animatedVectorResource
@@ -30,7 +26,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,14 +41,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -69,7 +62,6 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import tachiyomi.presentation.core.components.material.Scaffold
-import android.graphics.Color as AndroidColor
 
 data object VideosTab : Tab {
 
@@ -92,7 +84,6 @@ data object VideosTab : Tab {
         var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }
         var uriToDelete by rememberSaveable { mutableStateOf<String?>(null) }
         var isFullscreen by rememberSaveable { mutableStateOf(false) }
-        var playerControlsVisible by remember { mutableStateOf(true) }
 
         val picker = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -278,62 +269,39 @@ data object VideosTab : Tab {
                                     useController = true
                                     setShowRewindButton(true)
                                     setShowFastForwardButton(true)
-                                    val fullscreenButton = TextView(viewContext).apply {
-                                        text = "⛶"
-                                        textSize = 26f
-                                        setTextColor(AndroidColor.WHITE)
-                                        gravity = Gravity.CENTER
-                                        tag = "fullscreen_button"
-                                        setPadding(
-                                            8.dpToPx(viewContext),
-                                            4.dpToPx(viewContext),
-                                            8.dpToPx(viewContext),
-                                            4.dpToPx(viewContext),
-                                        )
-                                        setOnClickListener { isFullscreen = !isFullscreen }
-                                        visibility = if (playerControlsVisible) View.VISIBLE else View.GONE
+                                    setFullscreenButtonClickListener { fullscreen ->
+                                        isFullscreen = fullscreen
                                     }
-                                    addView(
-                                        fullscreenButton,
-                                        FrameLayout.LayoutParams(
-                                            FrameLayout.LayoutParams.WRAP_CONTENT,
-                                            FrameLayout.LayoutParams.WRAP_CONTENT,
-                                            Gravity.BOTTOM or Gravity.END,
-                                        ).apply {
-                                            marginEnd = 64.dpToPx(viewContext)
-                                            bottomMargin = 4.dpToPx(viewContext)
-                                        },
-                                    )
-                                    val controllerVisibilityListener =
-                                        PlayerView.ControllerVisibilityListener { visibility ->
-                                            playerControlsVisible = visibility == View.VISIBLE
-                                            fullscreenButton.visibility =
-                                                if (playerControlsVisible) View.VISIBLE else View.GONE
+                                    findViewById<android.widget.LinearLayout>(
+                                        androidx.media3.ui.R.id.exo_basic_controls,
+                                    )?.let { controls ->
+                                        val closeButton = android.widget.TextView(viewContext).apply {
+                                            text = "×"
+                                            textSize = 28f
+                                            setTextColor(android.graphics.Color.WHITE)
+                                            gravity = android.view.Gravity.CENTER
+                                            isClickable = true
+                                            isFocusable = true
+                                            contentDescription = "Cerrar reproductor"
+                                            setOnClickListener {
+                                                isFullscreen = false
+                                                selectedUri = null
+                                            }
                                         }
-                                    setControllerVisibilityListener(controllerVisibilityListener)
+                                        controls.addView(
+                                            closeButton,
+                                            android.widget.LinearLayout.LayoutParams(
+                                                48.dpToPx(viewContext),
+                                                48.dpToPx(viewContext),
+                                            ),
+                                        )
+                                    }
                                 }
                             },
                             update = {
                                 it.player = player
                             },
                         )
-                        if (!isFullscreen) {
-                            IconButton(
-                                onClick = {
-                                    isFullscreen = false
-                                    selectedUri = null
-                                },
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(8.dp),
-                            ) {
-                                Text(
-                                    text = "×",
-                                    fontSize = 32.sp,
-                                    color = Color.White,
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -377,9 +345,6 @@ data object VideosTab : Tab {
         }
     }
 }
-
-private fun Int.dpToPx(context: android.content.Context): Int =
-    (this * context.resources.displayMetrics.density).toInt()
 
 @Composable
 private fun VideoThumbnail(
