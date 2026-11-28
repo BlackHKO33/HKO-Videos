@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -207,6 +208,8 @@ data object VideosTab : Tab {
             if (uri == null) {
                 player.clearMediaItems()
             } else {
+                isVideoEnded = false
+                videoAspectRatio = 16f / 9f
                 player.setMediaItem(MediaItem.fromUri(uri))
                 player.prepare()
                 player.playWhenReady = true
@@ -220,6 +223,26 @@ data object VideosTab : Tab {
             var showPlayerSettings by remember { mutableStateOf(false) }
             var currentPosition by remember(selectedUri) { mutableStateOf(0L) }
             var videoDuration by remember(selectedUri) { mutableStateOf(0L) }
+            var isVideoEnded by remember(selectedUri) { mutableStateOf(false) }
+            var videoAspectRatio by remember(selectedUri) { mutableStateOf(16f / 9f) }
+
+            DisposableEffect(player, selectedUri) {
+                val listener = object : androidx.media3.common.Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        isVideoEnded = playbackState == androidx.media3.common.Player.STATE_ENDED
+                        if (isVideoEnded) controlsVisible = true
+                    }
+
+                    override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                        if (videoSize.width > 0 && videoSize.height > 0) {
+                            videoAspectRatio = videoSize.width.toFloat() * videoSize.pixelWidthHeightRatio /
+                                videoSize.height.toFloat()
+                        }
+                    }
+                }
+                player.addListener(listener)
+                onDispose { player.removeListener(listener) }
+            }
 
             LaunchedEffect(selectedUri, controlsVisible) {
                 while (true) {
@@ -279,23 +302,20 @@ data object VideosTab : Tab {
                 Surface(
                     modifier = if (isFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
                     shape = if (isFullscreen) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = androidx.compose.ui.graphics.Color.Black,
                 ) {
                     Box(
-                        modifier = if (isFullscreen) Modifier.fillMaxSize() else Modifier.padding(16.dp),
+                        modifier = if (isFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().heightIn(max = 560.dp).aspectRatio(videoAspectRatio),
                         contentAlignment = Alignment.Center,
                     ) {
                         AndroidView(
-                            modifier = if (isFullscreen) {
-                                Modifier.fillMaxSize()
-                            } else {
-                                Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                            },
+                            modifier = Modifier.fillMaxSize(),
                             factory = { viewContext ->
                                 PlayerView(viewContext).apply {
                                     this.player = player
                                     useController = false
                                     setShutterBackgroundColor(android.graphics.Color.BLACK)
+                                    setBackgroundColor(android.graphics.Color.BLACK)
                                     setOnClickListener { controlsVisible = !controlsVisible }
                                 }
                             },
@@ -309,11 +329,22 @@ data object VideosTab : Tab {
                             VideoPlayerControls(
                                 isFullscreen = isFullscreen,
                                 isPlaying = player.isPlaying,
+                                isEnded = isVideoEnded,
                                 currentPosition = currentPosition,
                                 duration = videoDuration,
                                 showSettings = showPlayerSettings,
                                 onPlayPause = {
-                                    if (player.isPlaying) player.pause() else player.play()
+                                    if (isVideoEnded) {
+                                        player.seekTo(0L)
+                                        player.play()
+                                        isVideoEnded = false
+                                    } else if (player.isPlaying) player.pause() else player.play()
+                                },
+                                onReplay = {
+                                    player.seekTo(0L)
+                                    player.play()
+                                    isVideoEnded = false
+                                    controlsVisible = true
                                 },
                                 onSeek = { position ->
                                     player.seekTo(position)
@@ -335,7 +366,21 @@ data object VideosTab : Tab {
                                 },
                                 onSurfaceTap = { controlsVisible = false },
                             )
-                        } else {
+                        }
+                        if (isFullscreen && isVideoEnded) {
+                            Button(
+                                onClick = {
+                                    player.seekTo(0L)
+                                    player.play()
+                                    isVideoEnded = false
+                                    controlsVisible = true
+                                },
+                                modifier = Modifier.align(Alignment.Center),
+                            ) {
+                                Text("↻  Volver a reproducir")
+                            }
+                        }
+                        if (!controlsVisible) {
                             Box(
                                 modifier = Modifier.fillMaxSize().clickable { controlsVisible = true },
                             )
@@ -388,10 +433,12 @@ data object VideosTab : Tab {
 private fun VideoPlayerControls(
     isFullscreen: Boolean,
     isPlaying: Boolean,
+    isEnded: Boolean,
     currentPosition: Long,
     duration: Long,
     showSettings: Boolean,
     onPlayPause: () -> Unit,
+    onReplay: () -> Unit,
     onSeek: (Long) -> Unit,
     onFullscreen: () -> Unit,
     onClose: () -> Unit,
@@ -427,7 +474,7 @@ private fun VideoPlayerControls(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        PlayerControlText(if (isPlaying) "Ⅱ" else "▶", "Pausar o reanudar", onPlayPause)
+                        PlayerControlText(if (isEnded) "↻" else if (isPlaying) "Ⅱ" else "▶", if (isEnded) "Volver a reproducir" else "Pausar o reanudar", if (isEnded) onReplay else onPlayPause)
                         Text(
                             text = "${formatVideoTime(currentPosition)} / ${formatVideoTime(duration)}",
                             color = androidx.compose.ui.graphics.Color.White,
