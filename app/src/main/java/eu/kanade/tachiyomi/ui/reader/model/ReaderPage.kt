@@ -22,4 +22,11 @@ open class ReaderPage(
     var mediaHeaders: Map<String, String> = emptyMap()
 
     enum class MediaType { IMAGE, VIDEO, UNKNOWN }
+
+    companion object {
+        private val videoExtensions = setOf("mp4", "m4v", "webm", "mkv", "mov", "avi", "3gp", "ts", "mpeg", "mpg")
+
+        fun isVideoFile(name: String?): Boolean =
+            name?.substringAfterLast('.', "")?.lowercase() in videoExtensions
+    }
 }

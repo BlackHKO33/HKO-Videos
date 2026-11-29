@@ -50,16 +50,20 @@ internal class DownloadPageLoader(
     }
 
     private suspend fun getPagesFromArchive(file: UniFile): List<ReaderPage> {
-        val loader = ArchivePageLoader(file.archiveReader(context)).also { archivePageLoader = it }
+        val loader = ArchivePageLoader(file.archiveReader(context), context).also { archivePageLoader = it }
         return loader.getPages()
     }
 
     private suspend fun getPagesFromDirectory(): List<ReaderPage> {
         val pages = downloadManager.buildPageList(source, manga, chapter.chapter)
         return pages.map { page ->
-            ReaderPage(page.index, page.url, page.imageUrl) {
-                context.contentResolver.openInputStream(page.uri ?: Uri.EMPTY)!!
-            }.apply {
+            ReaderPage(page.index, page.url, page.imageUrl).apply {
+                if (ReaderPage.isVideoFile(page.uri?.lastPathSegment)) {
+                    mediaType = ReaderPage.MediaType.VIDEO
+                    mediaUrl = page.uri?.toString()
+                } else {
+                    stream = { context.contentResolver.openInputStream(page.uri ?: Uri.EMPTY)!! }
+                }
                 status = Page.State.Ready
             }
         }

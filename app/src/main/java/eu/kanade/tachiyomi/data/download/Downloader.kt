@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.download
 
 import android.content.Context
+import android.webkit.MimeTypeMap
 import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -583,7 +584,7 @@ class Downloader(
                         // Otherwise, start from scratch and overwrite the file.
                         stream = file.openOutputStream(it.code == 206),
                     )
-                    val extension = getImageExtension(it, file)
+                    val extension = getMediaExtension(it, file)
                     file.renameTo("$filename.$extension")
                 }
             } catch (e: HttpException) {
@@ -636,9 +637,21 @@ class Downloader(
      * @param response the network response of the image.
      * @param file the file where the image is already downloaded.
      */
-    private fun getImageExtension(response: Response, file: UniFile): String {
-        val mime = response.body.contentType()?.run { if (type == "image") "image/$subtype" else null }
-        return ImageUtil.getExtensionFromMimeType(mime) { file.openInputStream() }
+    private fun getMediaExtension(response: Response, file: UniFile): String {
+        val contentType = response.body.contentType()
+        val mime = contentType?.let { "${it.type}/${it.subtype}" }
+        if (contentType?.type.equals("video", ignoreCase = true)) {
+            MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)?.let { return it }
+        }
+
+        val urlExtension = response.request.url.encodedPath
+            .substringAfterLast('.', "")
+            .lowercase()
+            .takeIf { it in VIDEO_FILE_EXTENSIONS }
+        if (urlExtension != null) return urlExtension
+
+        val imageMime = mime?.takeIf { contentType?.type.equals("image", ignoreCase = true) }
+        return ImageUtil.getExtensionFromMimeType(imageMime) { file.openInputStream() }
     }
 
     /**
