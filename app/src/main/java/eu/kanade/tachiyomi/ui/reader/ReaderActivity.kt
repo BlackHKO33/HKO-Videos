@@ -244,7 +244,11 @@ class ReaderActivity : BaseActivity() {
                     colorBlendMode = colorOverlayBlendMode,
                 )
 
-                if (!state.menuVisible && showPageNumber) {
+                val currentPageIsVideo = state.currentChapter?.pages
+                    ?.getOrNull(state.currentPage)
+                    ?.mediaType == ReaderPage.MediaType.VIDEO
+
+                if (!state.menuVisible && showPageNumber && !currentPageIsVideo) {
                     ReaderPageIndicator(
                         currentPage = state.currentPage,
                         totalPages = state.totalPages,
@@ -542,6 +546,9 @@ class ReaderActivity : BaseActivity() {
     @Composable
     fun AppBars(state: ReaderViewModel.State) {
         val isHttpSource = state.source is HttpSource
+        val currentPageIsVideo = state.currentChapter?.pages
+            ?.getOrNull(state.currentPage)
+            ?.mediaType == ReaderPage.MediaType.VIDEO
         val readingMode = ReadingMode.fromPreference(viewModel.getMangaReadingMode())
 
         val cropBorderPaged by readerPreferences.cropBorders.collectAsState()
@@ -556,9 +563,10 @@ class ReaderActivity : BaseActivity() {
 
         ReaderAppBars(
             visible = state.menuVisible,
+            isVideo = currentPageIsVideo,
 
             mangaTitle = state.manga?.title,
-            chapterTitle = state.currentChapter?.chapter?.name,
+            chapterTitle = if (currentPageIsVideo) "Video" else state.currentChapter?.chapter?.name,
             navigateUp = onBackPressedDispatcher::onBackPressed,
             onClickTopAppBar = ::openMangaScreen,
             bookmarked = state.bookmarked,

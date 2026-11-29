@@ -45,6 +45,7 @@ private val readerBarsFadeAnimationSpec = tween<Float>(150)
 @Composable
 fun ReaderAppBars(
     visible: Boolean,
+    isVideo: Boolean = false,
 
     mangaTitle: String?,
     chapterTitle: String?,
@@ -100,7 +101,7 @@ fun ReaderAppBars(
             )
         }
 
-        if (!chapterNavigatorType.isHorizontal()) {
+        if (!isVideo && !chapterNavigatorType.isHorizontal()) {
             val sliderOnLeft = chapterNavigatorType == ChapterNavigatorType.VERTICAL_LEFT
             CompositionLocalProvider(
                 LocalLayoutDirection provides if (sliderOnLeft) LayoutDirection.Ltr else LayoutDirection.Rtl,
@@ -147,7 +148,7 @@ fun ReaderAppBars(
             exit = slideOutVertically(readerBarsSlideAnimationSpec) { it } + fadeOut(readerBarsFadeAnimationSpec),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
-                if (chapterNavigatorType.isHorizontal()) {
+                if (!isVideo && chapterNavigatorType.isHorizontal()) {
                     ChapterNavigator(
                         type = chapterNavigatorType,
                         onNextChapter = onNextChapter,
@@ -160,7 +161,7 @@ fun ReaderAppBars(
                         onPageIndexChangeFinished = onPageIndexChangeFinished,
                     )
                 }
-                ReaderBottomBar(
+                if (!isVideo) ReaderBottomBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(backgroundColor)
