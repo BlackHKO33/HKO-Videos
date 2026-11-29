@@ -74,8 +74,9 @@
           style="@style/ExoStyledControls.Button.Bottom.CC"/>
 
       <ImageButton android:id="@id/exo_settings"
-          android:layout_width="30dp"
-          android:layout_height="40dp"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:padding="10dp"
           style="@style/ExoStyledControls.Button.Bottom.Settings"/>
 
       <ImageButton android:id="@id/exo_fullscreen"
@@ -107,16 +108,18 @@
       android:layoutDirection="ltr">
 
     <ImageButton android:id="@id/exo_prev"
+        android:visibility="gone"
         style="@style/ExoStyledControls.Button.Center.Previous"/>
 
-    <include layout="@layout/exo_player_control_rewind_button" />
+    <include layout="@layout/exo_player_control_rewind_button" android:visibility="gone" />
 
     <ImageButton android:id="@id/exo_play_pause"
         style="@style/ExoStyledControls.Button.Center.PlayPause"/>
 
-    <include layout="@layout/exo_player_control_ffwd_button" />
+    <include layout="@layout/exo_player_control_ffwd_button" android:visibility="gone" />
 
     <ImageButton android:id="@id/exo_next"
+        android:visibility="gone"
         style="@style/ExoStyledControls.Button.Center.Next"/>
 
   </LinearLayout>
