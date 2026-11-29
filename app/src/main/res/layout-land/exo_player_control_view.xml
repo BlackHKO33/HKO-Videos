@@ -105,7 +105,6 @@
       android:gravity="center"
       android:padding="@dimen/exo_styled_controls_padding"
       android:clipToPadding="false"
-      android:clipToPadding="false"
       android:layoutDirection="ltr">
 
     <ImageButton android:id="@id/exo_prev"
