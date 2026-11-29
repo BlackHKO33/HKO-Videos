@@ -69,6 +69,8 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 
+private val videoFileExtensions = setOf("mp4", "m4v", "webm", "mkv", "mov", "avi", "3gp", "ts", "mpeg", "mpg")
+
 /**
  * This class is the one in charge of downloading chapters.
  *
@@ -631,11 +633,9 @@ class Downloader(
     }
 
     /**
-     * Returns the extension of the downloaded image from the network response, or if it's null,
-     * analyze the file. If everything fails, assume it's a jpg.
-     *
-     * @param response the network response of the image.
-     * @param file the file where the image is already downloaded.
+     * Returns a file extension matching the downloaded media response.
+     * Video MIME types and known video URL extensions are preserved; image responses
+     * continue through the existing image format detection.
      */
     private fun getMediaExtension(response: Response, file: UniFile): String {
         val contentType = response.body.contentType()
@@ -647,7 +647,7 @@ class Downloader(
         val urlExtension = response.request.url.encodedPath
             .substringAfterLast('.', "")
             .lowercase()
-            .takeIf { it in VIDEO_FILE_EXTENSIONS }
+            .takeIf { it in videoFileExtensions }
         if (urlExtension != null) return urlExtension
 
         val imageMime = mime?.takeIf { contentType?.type.equals("image", ignoreCase = true) }
