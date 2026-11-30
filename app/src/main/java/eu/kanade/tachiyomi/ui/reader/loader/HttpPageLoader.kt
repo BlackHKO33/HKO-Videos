@@ -217,6 +217,24 @@ internal class HttpPageLoader(
      *
      * @param page the page whose source image has to be downloaded.
      */
+    private fun extractVideoUrl(html: String, baseUrl: String): String? {
+        val patterns = listOf(
+            Regex("""(?is)<video\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["']"""),
+            Regex("""(?is)<source\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["']"""),
+            Regex("""(?is)<meta\\b[^>]*\\bproperty\\s*=\\s*["']og:video(?::url)?["'][^>]*\\bcontent\\s*=\\s*["']([^"']+)["']"""),
+            Regex("""(?is)["'](?:file|video_url|contentUrl)["']\\s*:\\s*["']([^"']+)["']"""),
+        )
+        val candidate = patterns.firstNotNullOfOrNull { it.find(html)?.groupValues?.get(1) }
+            ?.replace("&amp;", "&")
+            ?.replace("\\\\/", "/")
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+
+        val resolved = okhttp3.HttpUrl.get(baseUrl).resolve(candidate)?.toString() ?: return null
+        return resolved.takeIf { ReaderPage.isVideoFile(okhttp3.HttpUrl.get(it).encodedPath.substringAfterLast('/')) ||
+            it.contains(".m3u8", ignoreCase = true) || it.contains(".mpd", ignoreCase = true) }
+    }
+
     private suspend fun internalLoadPage(page: ReaderPage, force: Boolean = false) {
         try {
             if (page.imageUrl.isNullOrEmpty()) {
@@ -231,23 +249,45 @@ internal class HttpPageLoader(
                 page.status = Page.State.DownloadImage
                 try {
                     val response = source.getImage(page)
-                    val type = response.body.contentType()
-                    val contentType = if (type != null) {
-                        type.type + "/" + type.subtype
+                    val contentType = response.body.contentType()?.let { "${it.type}/${it.subtype}" }
+                        ?: response.header("Content-Type").orEmpty()
+                    val responseUrl = response.request.url.toString()
+                    val responseHeaders = response.request.headers.toMultimap()
+                        .mapValues { it.value.joinToString(",") }
+
+                    val directVideo = contentType.startsWith("video/", ignoreCase = true) ||
+                        ReaderPage.isVideoFile(response.request.url.encodedPath.substringAfterLast('/'))
+
+                    val htmlContent = contentType.contains("html", ignoreCase = true)
+                    val embeddedVideoUrl = if (htmlContent) {
+                        val html = response.body.string()
+                        extractVideoUrl(html, response.request.url.toString())
                     } else {
-                        response.header("Content-Type").orEmpty()
+                        null
                     }
-                    if (contentType.startsWith("video/", ignoreCase = true)) {
+
+                    val videoUrl = when {
+                        directVideo -> responseUrl
+                        embeddedVideoUrl != null -> embeddedVideoUrl
+                        else -> null
+                    }
+
+                    if (videoUrl != null) {
                         page.mediaType = ReaderPage.MediaType.VIDEO
-                        page.mediaUrl = response.request.url.toString()
-                        page.mediaHeaders = response.request.headers.toMultimap()
-                            .mapValues { it.value.joinToString(",") }
+                        page.mediaUrl = videoUrl
+                        page.mediaHeaders = responseHeaders
                         response.close()
                         live?.finish()
                         page.downloadStream = null
                         page.status = Page.State.Ready
                         return
                     }
+
+                    if (htmlContent) {
+                        response.close()
+                        throw IllegalStateException("La página contiene HTML, pero no se encontró una dirección de video compatible.")
+                    }
+
                     page.mediaType = if (contentType.startsWith("image/", ignoreCase = true)) {
                         ReaderPage.MediaType.IMAGE
                     } else {
