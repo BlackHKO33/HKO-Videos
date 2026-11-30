@@ -221,16 +221,15 @@ internal class HttpPageLoader(
      */
     private fun extractVideoUrl(html: String, baseUrl: String): String? {
         val document = Jsoup.parse(html, baseUrl)
-        val candidates = buildList {
-            document.select("video[src], video source[src], source[src]").forEach { element ->
-                element.attr("abs:src").takeIf(String::isNotBlank)?.let { add(it) }
-            }
-            document.select(
-                "meta[property=og:video], meta[property=og:video:url], " +
-                    "meta[name=twitter:player:stream]",
-            ).forEach { element ->
-                element.attr("content").takeIf(String::isNotBlank)?.let(::add)
-            }
+        val candidates = mutableListOf<String>()
+        document.select("video[src], video source[src], source[src]").forEach { element ->
+            element.attr("abs:src").takeIf(String::isNotBlank)?.let { candidates.add(it) }
+        }
+        document.select(
+            "meta[property=og:video], meta[property=og:video:url], " +
+                "meta[name=twitter:player:stream]",
+        ).forEach { element ->
+            element.attr("content").takeIf(String::isNotBlank)?.let { candidates.add(it) }
         }
 
         // Some sites keep the stream URL in a JavaScript player configuration instead of a video tag.
@@ -240,7 +239,7 @@ internal class HttpPageLoader(
         )
         scriptPatterns.forEach { pattern ->
             pattern.findAll(html).forEach { match ->
-                match.groupValues.getOrNull(1)?.takeIf(String::isNotBlank)?.let(candidates::add)
+                match.groupValues.getOrNull(1)?.takeIf(String::isNotBlank)?.let { candidates.add(it) }
             }
         }
 
