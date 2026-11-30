@@ -215,15 +215,20 @@ class PagerPageHolder(
         val playerView = PlayerView(context)
         playerView.useController = true
         playerView.player = player
-        if (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+        val updateNavigationControls = {
+            val isPortrait = playerView.height > playerView.width
             playerView.findViewById<PlayerControlView>(androidx.media3.ui.R.id.exo_controller)?.apply {
-                setShowPreviousButton(false)
-                setShowNextButton(false)
-                setShowRewindButton(false)
-                setShowFastForwardButton(false)
+                setShowPreviousButton(!isPortrait)
+                setShowNextButton(!isPortrait)
+                setShowRewindButton(!isPortrait)
+                setShowFastForwardButton(!isPortrait)
             }
         }
+        playerView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateNavigationControls()
+        }
         addView(playerView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        playerView.post { updateNavigationControls() }
         videoPlayer = player
         videoPlayerView = playerView
         player.setMediaItem(MediaItem.fromUri(videoUrl))
