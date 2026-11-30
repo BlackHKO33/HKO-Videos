@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.data.cache.ChapterCache
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.jsoup.Jsoup
 import java.io.FileNotFoundException
 import java.util.concurrent.ConcurrentHashMap
 
@@ -219,25 +220,43 @@ internal class HttpPageLoader(
      * @param page the page whose source image has to be downloaded.
      */
     private fun extractVideoUrl(html: String, baseUrl: String): String? {
-        val patterns = listOf(
-            Regex("""(?is)<video\b[^>]*\bsrc\s*=\s*["']([^"']+)["']"""),
-            Regex("""(?is)<source\b[^>]*\bsrc\s*=\s*["']([^"']+)["']"""),
-            Regex(
-                """(?is)<meta\b[^>]*\bproperty\s*=\s*["']og:video(?::url)?["'][^>]*\bcontent\s*=\s*["']([^"']+)["']""",
-            ),
-            Regex("""(?is)["'](?:file|video_url|contentUrl)["']\s*:\s*["']([^"']+)["']"""),
-        )
-        val candidate = patterns.firstNotNullOfOrNull { it.find(html)?.groupValues?.get(1) }
-            ?.replace("&amp;", "&")
-            ?.replace("\\/", "/")
-            ?.takeIf { it.isNotBlank() }
-            ?: return null
-
-        val resolved = baseUrl.toHttpUrl().resolve(candidate)?.toString() ?: return null
-        return resolved.takeIf {
-            ReaderPage.isVideoFile(it.toHttpUrl().encodedPath.substringAfterLast('/')) ||
-                it.contains(".m3u8", ignoreCase = true) || it.contains(".mpd", ignoreCase = true)
+        val document = Jsoup.parse(html, baseUrl)
+        val candidates = buildList {
+            document.select("video[src], video source[src], source[src]").forEach { element ->
+                element.attr("abs:src").takeIf(String::isNotBlank)?.let(::add)
+            }
+            document.select(
+                "meta[property=og:video], meta[property=og:video:url], " +
+                    "meta[name=twitter:player:stream]",
+            ).forEach { element ->
+                element.attr("content").takeIf(String::isNotBlank)?.let(::add)
+            }
         }
+
+        // Some sites keep the stream URL in a JavaScript player configuration instead of a video tag.
+        val scriptPatterns = listOf(
+            Regex("""(?is)["'](?:file|video_url|contentUrl)["']\\s*:\\s*["']([^"']+)["']"""),
+            Regex("""(?is)["'](?:src|url)["']\\s*:\\s*["']([^"']+\\.(?:mp4|m4v|webm|m3u8|mpd)(?:\\?[^"']*)?)["']"""),
+        )
+        scriptPatterns.forEach { pattern ->
+            pattern.findAll(html).forEach { match ->
+                match.groupValues.getOrNull(1)?.takeIf(String::isNotBlank)?.let(candidates::add)
+            }
+        }
+
+        return candidates.asSequence()
+            .map { it.replace("&amp;", "&").replace("\\\\/", "/").trim() }
+            .mapNotNull { candidate ->
+                baseUrl.toHttpUrl().resolve(candidate)?.toString()
+            }
+            .firstOrNull { resolved ->
+                val url = resolved.toHttpUrl()
+                ReaderPage.isVideoFile(url.encodedPath.substringAfterLast('/')) ||
+                    url.encodedPath.contains(".m3u8", ignoreCase = true) ||
+                    url.encodedPath.contains(".mpd", ignoreCase = true) ||
+                    url.query.orEmpty().contains(".m3u8", ignoreCase = true) ||
+                    url.query.orEmpty().contains(".mpd", ignoreCase = true)
+            }
     }
 
     private suspend fun internalLoadPage(page: ReaderPage, force: Boolean = false) {
