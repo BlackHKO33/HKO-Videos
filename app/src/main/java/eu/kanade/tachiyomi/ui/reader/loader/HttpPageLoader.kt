@@ -16,6 +16,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.data.cache.ChapterCache
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.FileNotFoundException
 import java.util.concurrent.ConcurrentHashMap
 
@@ -221,7 +222,9 @@ internal class HttpPageLoader(
         val patterns = listOf(
             Regex("""(?is)<video\b[^>]*\bsrc\s*=\s*["']([^"']+)["']"""),
             Regex("""(?is)<source\b[^>]*\bsrc\s*=\s*["']([^"']+)["']"""),
-            Regex("""(?is)<meta\b[^>]*\bproperty\s*=\s*["']og:video(?::url)?["'][^>]*\bcontent\s*=\s*["']([^"']+)["']"""),
+            Regex(
+                """(?is)<meta\b[^>]*\bproperty\s*=\s*["']og:video(?::url)?["'][^>]*\bcontent\s*=\s*["']([^"']+)["']""",
+            ),
             Regex("""(?is)["'](?:file|video_url|contentUrl)["']\s*:\s*["']([^"']+)["']"""),
         )
         val candidate = patterns.firstNotNullOfOrNull { it.find(html)?.groupValues?.get(1) }
@@ -230,9 +233,11 @@ internal class HttpPageLoader(
             ?.takeIf { it.isNotBlank() }
             ?: return null
 
-        val resolved = okhttp3.HttpUrl.get(baseUrl).resolve(candidate)?.toString() ?: return null
-        return resolved.takeIf { ReaderPage.isVideoFile(okhttp3.HttpUrl.get(it).encodedPath.substringAfterLast('/')) ||
-            it.contains(".m3u8", ignoreCase = true) || it.contains(".mpd", ignoreCase = true) }
+        val resolved = baseUrl.toHttpUrl().resolve(candidate)?.toString() ?: return null
+        return resolved.takeIf {
+            ReaderPage.isVideoFile(it.toHttpUrl().encodedPath.substringAfterLast('/')) ||
+                it.contains(".m3u8", ignoreCase = true) || it.contains(".mpd", ignoreCase = true)
+        }
     }
 
     private suspend fun internalLoadPage(page: ReaderPage, force: Boolean = false) {
@@ -285,7 +290,9 @@ internal class HttpPageLoader(
 
                     if (htmlContent) {
                         response.close()
-                        throw IllegalStateException("La página contiene HTML, pero no se encontró una dirección de video compatible.")
+                        throw IllegalStateException(
+                            "La página contiene HTML, pero no se encontró una dirección de video compatible.",
+                        )
                     }
 
                     page.mediaType = if (contentType.startsWith("image/", ignoreCase = true)) {
