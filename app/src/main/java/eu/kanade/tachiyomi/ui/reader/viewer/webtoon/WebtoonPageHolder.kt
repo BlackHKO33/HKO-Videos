@@ -12,6 +12,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import eu.kanade.tachiyomi.source.model.Page
@@ -171,6 +172,14 @@ class WebtoonPageHolder(
             useController = true
         }
         playerView.player = player
+        if (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+            playerView.findViewById<PlayerControlView>(androidx.media3.ui.R.id.exo_controller)?.apply {
+                setShowPreviousButton(false)
+                setShowNextButton(false)
+                setShowRewindButton(false)
+                setShowFastForwardButton(false)
+            }
+        }
         frame.addView(playerView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         videoPlayer = player
         videoPlayerView = playerView

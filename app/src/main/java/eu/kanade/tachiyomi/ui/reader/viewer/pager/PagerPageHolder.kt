@@ -2,12 +2,14 @@ package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.view.Gravity
 import androidx.media3.common.MediaItem
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
@@ -213,6 +215,14 @@ class PagerPageHolder(
         val playerView = PlayerView(context)
         playerView.useController = true
         playerView.player = player
+        if (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+            playerView.findViewById<PlayerControlView>(androidx.media3.ui.R.id.exo_controller)?.apply {
+                setShowPreviousButton(false)
+                setShowNextButton(false)
+                setShowRewindButton(false)
+                setShowFastForwardButton(false)
+            }
+        }
         addView(playerView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         videoPlayer = player
         videoPlayerView = playerView
