@@ -223,7 +223,7 @@ internal class HttpPageLoader(
         val document = Jsoup.parse(html, baseUrl)
         val candidates = buildList {
             document.select("video[src], video source[src], source[src]").forEach { element ->
-                element.attr("abs:src").takeIf(String::isNotBlank)?.let(::add)
+                element.attr("abs:src").takeIf(String::isNotBlank)?.let { add(it) }
             }
             document.select(
                 "meta[property=og:video], meta[property=og:video:url], " +
