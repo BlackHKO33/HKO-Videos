@@ -235,8 +235,8 @@ internal class HttpPageLoader(
 
         // Some sites keep the stream URL in a JavaScript player configuration instead of a video tag.
         val scriptPatterns = listOf(
-            Regex("""(?is)["'](?:file|video_url|contentUrl)["']\\s*:\\s*["']([^"']+)["']"""),
-            Regex("""(?is)["'](?:src|url)["']\\s*:\\s*["']([^"']+\\.(?:mp4|m4v|webm|m3u8|mpd)(?:\\?[^"']*)?)["']"""),
+            Regex("""(?is)["'](?:file|video_url|contentUrl)["']\s*:\s*["']([^"']+)["']"""),
+            Regex("""(?is)["'](?:src|url)["']\s*:\s*["']([^"']+\\.(?:mp4|m4v|webm|m3u8|mpd)(?:\\?[^"']*)?)["']"""),
         )
         scriptPatterns.forEach { pattern ->
             pattern.findAll(html).forEach { match ->
@@ -245,7 +245,7 @@ internal class HttpPageLoader(
         }
 
         return candidates.asSequence()
-            .map { it.replace("&amp;", "&").replace("\\\\/", "/").trim() }
+            .map { it.replace("&amp;", "&").replace("\\/", "/").trim() }
             .mapNotNull { candidate ->
                 baseUrl.toHttpUrl().resolve(candidate)?.toString()
             }
