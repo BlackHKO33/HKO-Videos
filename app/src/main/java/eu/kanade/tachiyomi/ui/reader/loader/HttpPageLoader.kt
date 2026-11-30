@@ -219,14 +219,14 @@ internal class HttpPageLoader(
      */
     private fun extractVideoUrl(html: String, baseUrl: String): String? {
         val patterns = listOf(
-            Regex("""(?is)<video\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["']"""),
-            Regex("""(?is)<source\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["']"""),
-            Regex("""(?is)<meta\\b[^>]*\\bproperty\\s*=\\s*["']og:video(?::url)?["'][^>]*\\bcontent\\s*=\\s*["']([^"']+)["']"""),
-            Regex("""(?is)["'](?:file|video_url|contentUrl)["']\\s*:\\s*["']([^"']+)["']"""),
+            Regex("""(?is)<video\b[^>]*\bsrc\s*=\s*["']([^"']+)["']"""),
+            Regex("""(?is)<source\b[^>]*\bsrc\s*=\s*["']([^"']+)["']"""),
+            Regex("""(?is)<meta\b[^>]*\bproperty\s*=\s*["']og:video(?::url)?["'][^>]*\bcontent\s*=\s*["']([^"']+)["']"""),
+            Regex("""(?is)["'](?:file|video_url|contentUrl)["']\s*:\s*["']([^"']+)["']"""),
         )
         val candidate = patterns.firstNotNullOfOrNull { it.find(html)?.groupValues?.get(1) }
             ?.replace("&amp;", "&")
-            ?.replace("\\\\/", "/")
+            ?.replace("\\/", "/")
             ?.takeIf { it.isNotBlank() }
             ?: return null
 
