@@ -3,6 +3,7 @@ package tachiyomi.domain.media.model
 data class MediaEntry(
     val id: Long,
     val sourceId: String,
+    val remoteId: String,
     val url: String,
     val parentId: Long?,
     val type: String,

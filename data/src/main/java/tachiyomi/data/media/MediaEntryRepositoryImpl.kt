@@ -24,6 +24,19 @@ class MediaEntryRepositoryImpl(
         return database.media_entryQueries.getById(id, ::mapMediaEntry).awaitAsOneOrNull()
     }
 
+    override suspend fun getBySourceAndRemoteId(
+        sourceId: String,
+        remoteId: String,
+        parentId: Long?,
+    ): MediaEntry? {
+        return database.media_entryQueries.getBySourceAndRemoteId(
+            sourceId = sourceId,
+            remoteId = remoteId,
+            parentId = parentId,
+            mapper = ::mapMediaEntry,
+        ).awaitAsOneOrNull()
+    }
+
     override suspend fun getTopLevel(): List<MediaEntry> {
         return database.media_entryQueries.getTopLevel(::mapMediaEntry).awaitAsList()
     }
@@ -44,9 +57,10 @@ class MediaEntryRepositoryImpl(
         return database.media_entryQueries.getFavorites(::mapMediaEntry).awaitAsList()
     }
 
-    override suspend fun insert(entry: MediaEntry): Long {
-        return database.media_entryQueries.insert(
+    override suspend fun upsert(entry: MediaEntry): Long {
+        return database.media_entryQueries.upsert(
             sourceId = entry.sourceId,
+            remoteId = entry.remoteId,
             remoteUrl = entry.url,
             parentId = entry.parentId,
             itemType = entry.type,
@@ -71,6 +85,7 @@ class MediaEntryRepositoryImpl(
     private fun mapMediaEntry(
         id: Long,
         sourceId: String,
+        remoteId: String,
         remoteUrl: String,
         parentId: Long?,
         itemType: String,
@@ -84,6 +99,7 @@ class MediaEntryRepositoryImpl(
     ) = MediaEntry(
         id = id,
         sourceId = sourceId,
+        remoteId = remoteId,
         url = remoteUrl,
         parentId = parentId,
         type = itemType,

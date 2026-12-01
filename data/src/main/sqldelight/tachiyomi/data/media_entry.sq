@@ -1,6 +1,7 @@
 CREATE TABLE media_entry(
     id INTEGER NOT NULL PRIMARY KEY,
     source_id TEXT NOT NULL,
+    remote_id TEXT NOT NULL,
     remote_url TEXT NOT NULL,
     parent_id INTEGER,
     item_type TEXT NOT NULL,
@@ -18,43 +19,63 @@ CREATE TABLE media_entry(
 CREATE INDEX media_entry_source_id_index ON media_entry(source_id);
 CREATE INDEX media_entry_parent_id_index ON media_entry(parent_id);
 CREATE INDEX media_entry_favorite_at_index ON media_entry(user_favorite_at) WHERE user_favorite_at IS NOT NULL;
+CREATE UNIQUE INDEX media_entry_root_remote_id_index
+ON media_entry(source_id, remote_id) WHERE parent_id IS NULL;
+CREATE UNIQUE INDEX media_entry_child_remote_id_index
+ON media_entry(source_id, remote_id, parent_id) WHERE parent_id IS NOT NULL;
 
 getById:
-SELECT id, source_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
+SELECT id, source_id, remote_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
        remote_description, remote_mime_type, local_uri, user_favorite_at, remote_order
 FROM media_entry
 WHERE id = :id;
 
+getBySourceAndRemoteId:
+SELECT id, source_id, remote_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
+       remote_description, remote_mime_type, local_uri, user_favorite_at, remote_order
+FROM media_entry
+WHERE source_id = :sourceId
+  AND remote_id = :remoteId
+  AND parent_id IS :parentId;
+
 getChildren:
-SELECT id, source_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
+SELECT id, source_id, remote_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
        remote_description, remote_mime_type, local_uri, user_favorite_at, remote_order
 FROM media_entry
 WHERE parent_id = :parentId
 ORDER BY remote_order, id;
 
 getFavorites:
-SELECT id, source_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
+SELECT id, source_id, remote_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
        remote_description, remote_mime_type, local_uri, user_favorite_at, remote_order
 FROM media_entry
 WHERE user_favorite_at IS NOT NULL
 ORDER BY user_favorite_at DESC;
 
 getTopLevel:
-SELECT id, source_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
+SELECT id, source_id, remote_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
        remote_description, remote_mime_type, local_uri, user_favorite_at, remote_order
 FROM media_entry
 WHERE parent_id IS NULL
 ORDER BY remote_order, id;
 
-insert:
+upsert:
 INSERT INTO media_entry(
-    source_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
+    source_id, remote_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
     remote_description, remote_mime_type, local_uri, user_favorite_at, remote_order
 )
 VALUES (
-    :sourceId, :remoteUrl, :parentId, :itemType, :remoteTitle, :remoteThumbnail,
+    :sourceId, :remoteId, :remoteUrl, :parentId, :itemType, :remoteTitle, :remoteThumbnail,
     :remoteDescription, :remoteMimeType, :localUri, :userFavoriteAt, :remoteOrder
 )
+ON CONFLICT DO UPDATE SET
+    remote_url = excluded.remote_url,
+    item_type = excluded.item_type,
+    remote_title = excluded.remote_title,
+    remote_thumbnail = excluded.remote_thumbnail,
+    remote_description = excluded.remote_description,
+    remote_mime_type = excluded.remote_mime_type,
+    remote_order = excluded.remote_order
 RETURNING id;
 
 updateFavorite:
