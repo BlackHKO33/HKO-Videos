@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.source.media
 
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
@@ -12,7 +14,7 @@ class LegacyMangaMediaSource(
     override val id: String get() = source.id.toString()
     override val name: String get() = source.name
     override val lang: String get() = source.lang
-    override val baseUrl: String get() = (source as? eu.kanade.tachiyomi.source.online.HttpSource)?.baseUrl.orEmpty()
+    override val baseUrl: String get() = (source as? HttpSource)?.baseUrl.orEmpty()
 
     override suspend fun getPopularEntries(page: Int): MediaPage {
         return source.getPopularManga(page).toMediaPage()
@@ -68,7 +70,10 @@ class LegacyMangaMediaSource(
     }
 
     override suspend fun getMedia(item: MediaItem): MediaAsset {
-        return MediaAsset(item.url)
+        val httpSource = source as? HttpSource ?: return MediaAsset(item.url)
+        val page = Page(index = 0, url = item.url)
+        val imageUrl = page.imageUrl ?: httpSource.getImageUrl(page)
+        return MediaAsset(imageUrl)
     }
 
     private fun MediaItem.toSManga(): SManga {
