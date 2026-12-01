@@ -54,7 +54,8 @@ INSERT INTO media_entry(
 VALUES (
     :sourceId, :remoteUrl, :parentId, :itemType, :remoteTitle, :remoteThumbnail,
     :remoteDescription, :remoteMimeType, :localUri, :userFavoriteAt, :remoteOrder
-);
+)
+RETURNING id;
 
 updateFavorite:
 UPDATE media_entry
