@@ -116,7 +116,6 @@ interface AppGraph : ViewModelGraph {
     val networkHelper: NetworkHelper
     val javaScriptEngine: JavaScriptEngine
 
-
     val getFavorites: GetFavorites
     val getCategories: GetCategories
     val resetViewerFlags: ResetViewerFlags
