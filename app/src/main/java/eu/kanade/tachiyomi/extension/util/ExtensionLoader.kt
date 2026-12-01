@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceFactory
 import eu.kanade.tachiyomi.source.media.MediaSource
 import eu.kanade.tachiyomi.source.media.MediaSourceFactory
+import eu.kanade.tachiyomi.source.media.LegacyVideoMediaSource
 import eu.kanade.tachiyomi.source.video.VideoSource
 import eu.kanade.tachiyomi.source.video.VideoSourceFactory
 import eu.kanade.tachiyomi.util.lang.Hash
@@ -460,7 +461,7 @@ internal object ExtensionLoader {
         val explicitMediaSourceIds = mediaSources.mapTo(HashSet()) { it.id }
         mediaSources += videoSources
             .filterNot { it.id in explicitMediaSourceIds }
-            .map(::eu.kanade.tachiyomi.source.media.LegacyVideoMediaSource)
+            .map(::LegacyVideoMediaSource)
 
         val langs = (sources.map { it.lang } + videoSources.map { it.lang } + mediaSources.map { it.lang }).toSet()
         val lang = when (langs.size) {
