@@ -179,8 +179,11 @@ private fun MediaSourcesContent(
                                     enabled = !state.isLoadingMore,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    if (state.isLoadingMore) CircularProgressIndicator()
-                                    else Text("Cargar más")
+                                    if (state.isLoadingMore) {
+                                        CircularProgressIndicator()
+                                    } else {
+                                        Text("Cargar más")
+                                    }
                                 }
                             }
                         }
