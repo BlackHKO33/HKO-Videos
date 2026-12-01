@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +62,7 @@ class MediaEntryScreen(
                 }
             },
             onRetry = { viewModel.load(entryId) },
+            onLoadMore = viewModel::loadNextPage,
         )
     }
 }
@@ -72,6 +74,7 @@ private fun MediaEntryContent(
     onBack: () -> Unit,
     onOpen: (MediaEntry) -> Unit,
     onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -137,6 +140,27 @@ private fun MediaEntryContent(
                 }
                 if (state.children.isEmpty() && state.entry?.type == "COLLECTION") {
                     item { Text("Todavía no hay contenido cargado.") }
+                }
+                if (state.hasNextPage) {
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            state.paginationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            Button(
+                                onClick = onLoadMore,
+                                enabled = !state.isLoadingMore,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                if (state.isLoadingMore) {
+                                    CircularProgressIndicator()
+                                } else {
+                                    Text("Cargar más")
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
