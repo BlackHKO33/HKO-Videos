@@ -457,6 +457,11 @@ internal object ExtensionLoader {
             }
         }
 
+        val explicitMediaSourceIds = mediaSources.mapTo(HashSet()) { it.id }
+        mediaSources += videoSources
+            .filterNot { it.id in explicitMediaSourceIds }
+            .map(::eu.kanade.tachiyomi.source.media.LegacyVideoMediaSource)
+
         val langs = (sources.map { it.lang } + videoSources.map { it.lang } + mediaSources.map { it.lang }).toSet()
         val lang = when (langs.size) {
             0 -> ""
