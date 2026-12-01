@@ -8,19 +8,21 @@ import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
 import eu.kanade.domain.extension.interactor.TrustExtension
 import eu.kanade.tachiyomi.extension.model.Extension
-import eu.kanade.tachiyomi.source.Source
-import eu.kanade.tachiyomi.source.SourceFactory
+import eu.kanade.tachiyomi.source.media.LegacyMangaMediaSource
+import eu.kanade.tachiyomi.source.media.LegacyVideoMediaSource
 import eu.kanade.tachiyomi.source.media.MediaSource
 import eu.kanade.tachiyomi.source.media.MediaSourceFactory
-import eu.kanade.tachiyomi.source.media.LegacyVideoMediaSource
-import eu.kanade.tachiyomi.source.media.LegacyMangaMediaSource
+import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.SourceFactory
 import eu.kanade.tachiyomi.source.video.VideoSource
 import eu.kanade.tachiyomi.source.video.VideoSourceFactory
 import eu.kanade.tachiyomi.util.lang.Hash
 import eu.kanade.tachiyomi.util.storage.copyAndSetReadOnlyTo
-import kotlinx.coroutines.Dispatchers
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
@@ -29,8 +31,6 @@ import mihon.data.dalvik.DelegateLastClassLoaderCompat
 import mihon.domain.extension.model.ContentWarning
 import mihon.domain.extension.model.ExtensionStore
 import tachiyomi.core.common.util.system.logcat
-import java.io.File
-import java.io.IOException
 
 /**
  * Class that handles the loading of the extensions. Supports two kinds of extensions:
