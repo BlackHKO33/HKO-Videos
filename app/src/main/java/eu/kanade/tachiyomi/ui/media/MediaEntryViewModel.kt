@@ -12,6 +12,7 @@ import eu.kanade.domain.media.interactor.SyncMediaCatalog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tachiyomi.domain.media.model.MediaEntry
 import tachiyomi.domain.media.repository.MediaEntryRepository
@@ -29,25 +30,59 @@ class MediaEntryViewModel(
 
     fun load(entryId: Long) {
         viewModelScope.launch {
-            _state.value = State(isLoading = true)
+            _state.value = State(isLoading = true, entryId = entryId)
             runCatching {
                 val entry = repository.getById(entryId)
                     ?: error("No se encontró este elemento")
-                if (entry.type == "COLLECTION") {
-                    runCatching { syncMediaCatalog.getContent(entry, page = 1) }
+                val hasNextPage = if (entry.type == "COLLECTION") {
+                    syncMediaCatalog.getContent(entry, page = 1).hasNextPage
+                } else {
+                    false
                 }
-                entry to repository.getChildren(entry.id)
-            }.onSuccess { (entry, children) ->
+                Triple(entry, repository.getChildren(entry.id), hasNextPage)
+            }.onSuccess { (entry, children, hasNextPage) ->
                 _state.value = State(
                     entry = entry,
+                    entryId = entryId,
                     children = children,
-                    isLoading = false,
+                    page = 1,
+                    hasNextPage = hasNextPage,
                 )
             }.onFailure { error ->
                 _state.value = State(
-                    isLoading = false,
+                    entryId = entryId,
                     error = error.message ?: "No se pudo cargar el contenido",
                 )
+            }
+        }
+    }
+
+    fun loadNextPage() {
+        val current = _state.value
+        val entry = current.entry ?: return
+        if (!current.hasNextPage || current.isLoadingMore || current.isLoading) return
+
+        viewModelScope.launch {
+            _state.update { it.copy(isLoadingMore = true, paginationError = null) }
+            runCatching {
+                val result = syncMediaCatalog.getContent(entry, page = current.page + 1)
+                repository.getChildren(entry.id) to result.hasNextPage
+            }.onSuccess { (children, hasNextPage) ->
+                _state.update {
+                    it.copy(
+                        children = children,
+                        page = current.page + 1,
+                        hasNextPage = hasNextPage,
+                        isLoadingMore = false,
+                    )
+                }
+            }.onFailure { error ->
+                _state.update {
+                    it.copy(
+                        isLoadingMore = false,
+                        paginationError = error.message ?: "No se pudo cargar la siguiente página",
+                    )
+                }
             }
         }
     }
@@ -55,8 +90,13 @@ class MediaEntryViewModel(
     @Immutable
     data class State(
         val entry: MediaEntry? = null,
+        val entryId: Long? = null,
         val children: List<MediaEntry> = emptyList(),
+        val page: Int = 0,
+        val hasNextPage: Boolean = false,
         val isLoading: Boolean = false,
+        val isLoadingMore: Boolean = false,
         val error: String? = null,
+        val paginationError: String? = null,
     )
 }
