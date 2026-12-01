@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.source.media
 
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 
@@ -28,18 +27,36 @@ class LegacyMangaMediaSource(
     }
 
     override suspend fun getContent(item: MediaItem, page: Int): MediaPage {
-        val manga = item.toSManga()
+        if (item.id.startsWith("chapter:")) {
+            val chapter = SChapter.create().also {
+                it.url = item.url
+                it.name = item.title.orEmpty()
+            }
+            val pages = source.getPageList(chapter)
+            return MediaPage(
+                items = pages.mapIndexed { index, page ->
+                    val imageUrl = page.imageUrl ?: page.url
+                    MediaItem(
+                        id = "page:$index:${page.url}",
+                        url = imageUrl,
+                        type = MediaItemType.IMAGE,
+                        title = "Page ${index + 1}",
+                    )
+                },
+                hasNextPage = false,
+            )
+        }
+
         val update = source.getMangaUpdate(
-            manga = manga,
+            manga = item.toSManga(),
             chapters = emptyList(),
             fetchDetails = false,
             fetchChapters = true,
         )
-        val chapters = update.chapters
         return MediaPage(
-            items = chapters.map { chapter ->
+            items = update.chapters.map { chapter ->
                 MediaItem(
-                    id = chapter.url,
+                    id = "chapter:${chapter.url}",
                     url = chapter.url,
                     type = MediaItemType.COLLECTION,
                     title = chapter.name,
@@ -51,8 +68,7 @@ class LegacyMangaMediaSource(
     }
 
     override suspend fun getMedia(item: MediaItem): MediaAsset {
-        val page = Page(index = 0, url = item.url)
-        return MediaAsset(page.imageUrl ?: page.url)
+        return MediaAsset(item.url)
     }
 
     private fun MediaItem.toSManga(): SManga {
