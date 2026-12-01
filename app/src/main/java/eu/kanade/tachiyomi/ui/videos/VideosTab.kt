@@ -72,6 +72,7 @@ import eu.kanade.tachiyomi.source.video.VideoSource
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.presentation.core.components.material.Scaffold
+import kotlinx.coroutines.launch
 
 data object VideosTab : Tab {
 
@@ -92,6 +93,11 @@ data object VideosTab : Tab {
         val context = LocalContext.current
         val appGraph: AppGraph = remember(context) { context.metroGraph<AppGraph>() }
         val extensionManager = appGraph.extensionManager
+        val scope = rememberCoroutineScope()
+
+        LaunchedEffect(appGraph) {
+            appGraph.migrateLegacyVideoLibrary.await()
+        }
         val loadedExtensions by extensionManager.loadedExtensionsFlow.collectAsState(
             initial = emptyList<Extension.Loaded>(),
         )
@@ -147,6 +153,33 @@ data object VideosTab : Tab {
                 }
             }
             videoUris = (videoUris + uris.map(Uri::toString)).distinct()
+            uris.forEach { uri ->
+                scope.launch {
+                    val displayName = runCatching {
+                        context.contentResolver.query(
+                            uri,
+                            arrayOf(OpenableColumns.DISPLAY_NAME),
+                            null,
+                            null,
+                            null,
+                        )?.use { cursor ->
+                            if (cursor.moveToFirst()) {
+                                cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
+                            } else {
+                                null
+                            }
+                        }
+                    }.getOrNull()
+                    val mimeType = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+                    runCatching {
+                        appGraph.importLocalVideo.await(
+                            uri = uri.toString(),
+                            displayName = displayName ?: uri.lastPathSegment ?: "Video",
+                            mimeType = mimeType,
+                        )
+                    }
+                }
+            }
         }
 
         Scaffold(
