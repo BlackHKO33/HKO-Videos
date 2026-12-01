@@ -53,7 +53,13 @@ class MediaEntryScreen(
         MediaEntryContent(
             state = state,
             onBack = navigator::pop,
-            onOpen = { navigator.push(MediaEntryScreen(it)) },
+            onOpen = { child ->
+                if (child.type == "COLLECTION") {
+                    navigator.push(MediaEntryScreen(child.id))
+                } else {
+                    navigator.push(MediaAssetScreen(child.id))
+                }
+            },
             onRetry = { viewModel.load(entryId) },
         )
     }
@@ -64,7 +70,7 @@ class MediaEntryScreen(
 private fun MediaEntryContent(
     state: MediaEntryViewModel.State,
     onBack: () -> Unit,
-    onOpen: (Long) -> Unit,
+    onOpen: (MediaEntry) -> Unit,
     onRetry: () -> Unit,
 ) {
     Scaffold(
@@ -106,7 +112,7 @@ private fun MediaEntryContent(
                 }
                 items(state.children, key = { it.id }) { child ->
                     Card(
-                        modifier = Modifier.fillMaxWidth().clickable { onOpen(child.id) },
+                        modifier = Modifier.fillMaxWidth().clickable { onOpen(child) },
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             if (!child.thumbnailUrl.isNullOrBlank()) {
