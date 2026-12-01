@@ -77,7 +77,6 @@ import tachiyomi.domain.track.interactor.GetTracksPerManga
 import tachiyomi.domain.track.model.Track
 import tachiyomi.source.local.isLocal
 import kotlin.random.Random
-import kotlin.time.Duration.Companion.seconds
 
 @Inject
 @ViewModelKey
@@ -106,7 +105,7 @@ class LibraryViewModel(
     private val subscriberGate = SubscriberGate()
 
     private val mediaEntries = mediaEntryRepository.getTopLevelAsFlow()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     private val searchQuery = MutableStateFlow<String?>(null)
 
