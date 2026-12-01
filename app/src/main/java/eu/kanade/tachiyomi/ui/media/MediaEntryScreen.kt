@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,6 +25,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -91,13 +94,29 @@ private fun MediaEntryContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
+                    state.entry?.thumbnailUrl?.takeIf(String::isNotBlank)?.let { thumbnail ->
+                        AsyncImage(
+                            model = thumbnail,
+                            contentDescription = state.entry.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().height(200.dp),
+                        )
+                    }
                     state.entry?.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 }
                 items(state.children, key = { it.id }) { child ->
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { onOpen(child.id) },
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            if (!child.thumbnailUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = child.thumbnailUrl,
+                                    contentDescription = child.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxWidth().height(160.dp),
+                                )
+                            }
                             Text(
                                 child.title?.takeIf(String::isNotBlank)
                                     ?: child.url.substringAfterLast('/').ifBlank { "Sin título" },
