@@ -1,0 +1,66 @@
+CREATE TABLE media_entry(
+    id INTEGER NOT NULL PRIMARY KEY,
+    source_id TEXT NOT NULL,
+    remote_url TEXT NOT NULL,
+    parent_id INTEGER,
+    item_type TEXT NOT NULL,
+    remote_title TEXT,
+    remote_thumbnail TEXT,
+    remote_description TEXT,
+    remote_mime_type TEXT,
+    local_uri TEXT,
+    user_favorite_at INTEGER,
+    remote_order INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY(parent_id) REFERENCES media_entry(id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX media_entry_source_id_index ON media_entry(source_id);
+CREATE INDEX media_entry_parent_id_index ON media_entry(parent_id);
+CREATE INDEX media_entry_favorite_at_index ON media_entry(user_favorite_at) WHERE user_favorite_at IS NOT NULL;
+
+getById:
+SELECT id, source_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
+       remote_description, remote_mime_type, local_uri, user_favorite_at, remote_order
+FROM media_entry
+WHERE id = :id;
+
+getChildren:
+SELECT id, source_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
+       remote_description, remote_mime_type, local_uri, user_favorite_at, remote_order
+FROM media_entry
+WHERE parent_id = :parentId
+ORDER BY remote_order, id;
+
+getFavorites:
+SELECT id, source_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
+       remote_description, remote_mime_type, local_uri, user_favorite_at, remote_order
+FROM media_entry
+WHERE user_favorite_at IS NOT NULL
+ORDER BY user_favorite_at DESC;
+
+getTopLevel:
+SELECT id, source_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
+       remote_description, remote_mime_type, local_uri, user_favorite_at, remote_order
+FROM media_entry
+WHERE parent_id IS NULL
+ORDER BY remote_order, id;
+
+insert:
+INSERT INTO media_entry(
+    source_id, remote_url, parent_id, item_type, remote_title, remote_thumbnail,
+    remote_description, remote_mime_type, local_uri, user_favorite_at, remote_order
+)
+VALUES (
+    :sourceId, :remoteUrl, :parentId, :itemType, :remoteTitle, :remoteThumbnail,
+    :remoteDescription, :remoteMimeType, :localUri, :userFavoriteAt, :remoteOrder
+);
+
+updateFavorite:
+UPDATE media_entry
+SET user_favorite_at = :favoriteAt
+WHERE id = :id;
+
+deleteById:
+DELETE FROM media_entry
+WHERE id = :id;
