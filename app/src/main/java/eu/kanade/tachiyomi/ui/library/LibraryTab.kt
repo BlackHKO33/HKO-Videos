@@ -184,9 +184,9 @@ data object LibraryTab : Tab {
                 state.isLibraryEmpty -> {
                     Column(modifier = Modifier.padding(contentPadding)) {
                         UnifiedMediaSection(
-                                entries = state.mediaEntries,
-                                onClick = { navigator.push(MediaEntryScreen(it)) },
-                            )
+                            entries = state.mediaEntries,
+                            onClick = { navigator.push(MediaEntryScreen(it)) },
+                        )
                     }
                 }
                 else -> {
