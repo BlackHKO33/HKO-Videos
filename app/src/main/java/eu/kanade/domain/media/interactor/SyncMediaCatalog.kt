@@ -20,22 +20,34 @@ class SyncMediaCatalog(
     private val mediaEntryRepository: MediaEntryRepository,
 ) {
 
-    suspend fun getPopular(sourceId: String, page: Int = 1): List<MediaEntry> {
+    suspend fun getPopular(sourceId: String, page: Int = 1): SyncedMediaPage {
         val source = getSource(sourceId)
-        return persistPage(sourceId, null, source.getPopularEntries(page).items)
+        val result = source.getPopularEntries(page)
+        return SyncedMediaPage(
+            entries = persistPage(sourceId, null, result.items),
+            hasNextPage = result.hasNextPage,
+        )
     }
 
-    suspend fun getLatest(sourceId: String, page: Int = 1): List<MediaEntry> {
+    suspend fun getLatest(sourceId: String, page: Int = 1): SyncedMediaPage {
         val source = getSource(sourceId)
-        return persistPage(sourceId, null, source.getLatestEntries(page).items)
+        val result = source.getLatestEntries(page)
+        return SyncedMediaPage(
+            entries = persistPage(sourceId, null, result.items),
+            hasNextPage = result.hasNextPage,
+        )
     }
 
-    suspend fun search(sourceId: String, query: String, page: Int = 1): List<MediaEntry> {
+    suspend fun search(sourceId: String, query: String, page: Int = 1): SyncedMediaPage {
         val source = getSource(sourceId)
-        return persistPage(sourceId, null, source.getSearchEntries(page, query).items)
+        val result = source.getSearchEntries(page, query)
+        return SyncedMediaPage(
+            entries = persistPage(sourceId, null, result.items),
+            hasNextPage = result.hasNextPage,
+        )
     }
 
-    suspend fun getContent(parent: MediaEntry, page: Int = 1): List<MediaEntry> {
+    suspend fun getContent(parent: MediaEntry, page: Int = 1): SyncedMediaPage {
         val source = getSource(parent.sourceId)
         val item = MediaItem(
             id = parent.remoteId,
@@ -45,12 +57,16 @@ class SyncMediaCatalog(
             thumbnailUrl = parent.thumbnailUrl,
             description = parent.description,
         )
-        return persistPage(parent.sourceId, parent.id, source.getContent(item, page).items)
+        val result = source.getContent(item, page)
+        return SyncedMediaPage(
+            entries = persistPage(parent.sourceId, parent.id, result.items),
+            hasNextPage = result.hasNextPage,
+        )
     }
 
     private suspend fun getSource(sourceId: String) =
         extensionManager.loadedMediaSourcesFlow.first()
-            .firstOrNull { it.id.toString() == sourceId }
+            .firstOrNull { it.id == sourceId }
             ?: error("Media source $sourceId is not currently loaded")
 
     private suspend fun persistPage(
@@ -82,3 +98,8 @@ class SyncMediaCatalog(
         }
     }
 }
+
+data class SyncedMediaPage(
+    val entries: List<MediaEntry>,
+    val hasNextPage: Boolean,
+)
