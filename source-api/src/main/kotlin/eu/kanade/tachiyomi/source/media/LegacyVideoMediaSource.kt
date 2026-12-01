@@ -1,7 +1,7 @@
 package eu.kanade.tachiyomi.source.media
 
-import eu.kanade.tachiyomi.source.video.VideoSource
 import eu.kanade.tachiyomi.source.video.VideoItem
+import eu.kanade.tachiyomi.source.video.VideoSource
 
 class LegacyVideoMediaSource(
     private val source: VideoSource,
