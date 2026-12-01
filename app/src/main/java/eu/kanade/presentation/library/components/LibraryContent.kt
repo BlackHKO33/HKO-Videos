@@ -47,6 +47,7 @@ fun LibraryContent(
     getColumnsForOrientation: (Boolean) -> PreferenceMutableState<Int>,
     getItemsForCategory: (Category) -> List<LibraryItem>,
     mediaEntries: List<MediaEntry>,
+    onClickMediaEntry: (Long) -> Unit,
 ) {
     Column(
         modifier = Modifier.padding(
@@ -55,7 +56,7 @@ fun LibraryContent(
             end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
         ),
     ) {
-        UnifiedMediaSection(entries = mediaEntries)
+        UnifiedMediaSection(entries = mediaEntries, onClick = onClickMediaEntry)
         val pagerState = rememberPagerState(currentPage) { categories.size }
 
         val scope = rememberCoroutineScope()

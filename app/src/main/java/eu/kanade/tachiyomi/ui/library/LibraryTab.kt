@@ -43,6 +43,7 @@ import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
+import eu.kanade.tachiyomi.ui.media.MediaEntryScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.channels.Channel
@@ -181,7 +182,7 @@ data object LibraryTab : Tab {
                 }
                 state.isLibraryEmpty -> {
                     Column(modifier = Modifier.padding(contentPadding)) {
-                        UnifiedMediaSection(entries = state.mediaEntries)
+                        UnifiedMediaSection(entries = state.mediaEntries, onClick = { navigator.push(MediaEntryScreen(it)) })
                     }
                 }
                 else -> {
@@ -222,6 +223,7 @@ data object LibraryTab : Tab {
                         getColumnsForOrientation = { viewModel.getColumnsForOrientation(it) },
                         getItemsForCategory = { state.getItemsForCategory(it) },
                         mediaEntries = state.mediaEntries,
+                        onClickMediaEntry = { navigator.push(MediaEntryScreen(it)) },
                     )
                 }
             }

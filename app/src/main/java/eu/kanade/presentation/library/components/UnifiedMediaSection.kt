@@ -1,6 +1,7 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -22,6 +23,7 @@ import tachiyomi.domain.media.model.MediaEntry
 fun UnifiedMediaSection(
     entries: List<MediaEntry>,
     modifier: Modifier = Modifier,
+    onClick: (Long) -> Unit,
 ) {
     if (entries.isEmpty()) return
 
@@ -36,7 +38,7 @@ fun UnifiedMediaSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(entries, key = { it.id }) { entry ->
-                Card {
+                Card(modifier = Modifier.clickable { onClick(entry.id) }) {
                     Column(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
