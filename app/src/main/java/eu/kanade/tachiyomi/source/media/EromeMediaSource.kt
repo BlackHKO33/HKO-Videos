@@ -107,7 +107,11 @@ class EromeMediaSource(
                     VIDEO_URL_REGEX.findAll(value).map { it.value }
                 }.toList()
             }
-        val htmlVideoUrls = (VIDEO_URL_REGEX.findAll(normalizedHtml).map { it.value } + configuredVideoUrls.asSequence())
+        val htmlVideoUrls = (
+            VIDEO_URL_REGEX.findAll(normalizedHtml).map {
+                it.value
+            } + configuredVideoUrls.asSequence()
+            )
             .mapNotNull { match -> resolveUrl(match, item.url) }
             .distinct()
             .filterNot { url -> videoItems.any { it.url == url } }
@@ -153,23 +157,25 @@ class EromeMediaSource(
     ): MediaItem? {
         val setupUrls = VIDEO_URL_REGEX.findAll(video.attr("data-setup"))
             .map { it.value }
-        val source = (sequenceOf(
-            video.attr("src"),
-            video.attr("data-src"),
-            video.attr("data-video"),
-            video.attr("data-url"),
-            video.attr("data-hls"),
-            video.attr("data-mp4"),
-        ).plus(
-            video.select("source").asSequence().flatMap { child ->
-                sequenceOf(
-                    child.attr("src"),
-                    child.attr("data-src"),
-                    child.attr("data-hls"),
-                    child.attr("data-mp4"),
-                )
-            },
-        ) + setupUrls).mapNotNull { raw -> resolveUrl(raw, albumUrl) }
+        val source = (
+            sequenceOf(
+                video.attr("src"),
+                video.attr("data-src"),
+                video.attr("data-video"),
+                video.attr("data-url"),
+                video.attr("data-hls"),
+                video.attr("data-mp4"),
+            ).plus(
+                video.select("source").asSequence().flatMap { child ->
+                    sequenceOf(
+                        child.attr("src"),
+                        child.attr("data-src"),
+                        child.attr("data-hls"),
+                        child.attr("data-mp4"),
+                    )
+                },
+            ) + setupUrls
+            ).mapNotNull { raw -> resolveUrl(raw, albumUrl) }
             .firstOrNull() ?: return null
 
         val poster = firstNonBlank(
