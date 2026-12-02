@@ -57,29 +57,54 @@ class EromeMediaSource(
         val albumTitle = document.selectFirst(".album-title, .page-content h1, h1")
             ?.text()?.trim().orEmpty().ifBlank { item.title.orEmpty() }
 
-        val mediaItems = document.select("div.img img, video").mapIndexedNotNull { index, element ->
-            if (element.normalName() == "video") {
-                createVideoItem(element, item.url, albumTitle, index)
-            } else {
-                val imageUrl = firstNonBlank(
-                    element.absUrl("data-src"),
-                    element.absUrl("src"),
-                    element.absUrl("data-original"),
-                    element.attr("data-src"),
-                    element.attr("src"),
-                ) ?: return@mapIndexedNotNull null
+        val imageItems = document.select("div.img img").mapIndexedNotNull { index, image ->
+            val imageUrl = firstNonBlank(
+                image.absUrl("data-src"),
+                image.absUrl("src"),
+                image.absUrl("data-original"),
+                image.attr("data-src"),
+                image.attr("src"),
+            ) ?: return@mapIndexedNotNull null
 
+            MediaItem(
+                id = "${item.url}#image-$index",
+                url = imageUrl,
+                type = MediaItemType.IMAGE,
+                title = "Imagen ${index + 1}",
+                thumbnailUrl = imageUrl,
+                description = albumTitle,
+            )
+        }
+
+        // EroMe normally places the playable MP4 in a nested <source src="...">.
+        // Keep video extraction independent from the image selector so mixed albums
+        // cannot silently lose their video entries when the markup differs.
+        val videoItems = document.select("video").mapIndexedNotNull { index, video ->
+            createVideoItem(video, item.url, albumTitle, index)
+        }
+
+        // Some album pages expose the MP4 URL in inline player configuration instead
+        // of a populated <source>. Recover EroMe's v*.erome.com MP4 URLs from the
+        // returned HTML as a fallback, including JSON-escaped URLs.
+        val htmlVideoUrls = VIDEO_URL_REGEX.findAll(document.html())
+            .mapNotNull { match ->
+                val raw = match.value.replace("\\\\/", "/").replace("\\/", "/")
+                resolveUrl(raw, item.url)
+            }
+            .distinct()
+            .filterNot { url -> videoItems.any { it.url == url } }
+            .mapIndexed { index, url ->
                 MediaItem(
-                    id = "${item.url}#image-$index",
-                    url = imageUrl,
-                    type = MediaItemType.IMAGE,
-                    title = "Imagen ${index + 1}",
-                    thumbnailUrl = imageUrl,
-                    description = albumTitle,
+                    id = "${item.url}#video-html-$index",
+                    url = url,
+                    type = MediaItemType.VIDEO,
+                    title = if (albumTitle.isBlank()) "Vídeo ${videoItems.size + index + 1}" else "$albumTitle · Vídeo ${videoItems.size + index + 1}",
+                    thumbnailUrl = null,
+                    description = item.url,
                 )
             }
-        }.distinctBy { it.id }
 
+        val mediaItems = (imageItems + videoItems + htmlVideoUrls).distinctBy { it.id }
         return MediaPage(mediaItems, hasNextPage = false)
     }
 
@@ -166,5 +191,9 @@ class EromeMediaSource(
 
     private companion object {
         const val BASE_URL = "https://www.erome.com"
+        val VIDEO_URL_REGEX = Regex(
+            """https?:\\?/\\?/v\\d+\\.erome\\.com\\/[^\\s"'<>\\\\]+?\\.(?:mp4|m4v|m3u8)(?:\\?[^\\s"'<>\\\\]*)?""",
+            RegexOption.IGNORE_CASE,
+        )
     }
 }
