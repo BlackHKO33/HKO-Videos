@@ -38,8 +38,17 @@ class EromeMediaSource(
             return MediaPage(emptyList(), hasNextPage = false)
         }
 
+        // EroMe may return a reduced page to generic app clients. Request the same
+        // mobile HTML variant used by a regular Android browser.
         val request = Request.Builder()
             .url(item.url)
+            .header("User-Agent", MOBILE_USER_AGENT)
+            .header(
+                "Accept",
+                "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+            )
+            .header("Accept-Language", "en-US,en;q=0.9,es;q=0.8")
+            .header("Upgrade-Insecure-Requests", "1")
             .header("Referer", BASE_URL)
             .get()
             .build()
@@ -193,6 +202,8 @@ class EromeMediaSource(
 
     private companion object {
         const val BASE_URL = "https://www.erome.com"
+        const val MOBILE_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
         val VIDEO_URL_REGEX = Regex(
             """https?://v\d+\.erome\.com/[^\s"'<>]+?\.(?:mp4|m4v|m3u8)(?:\?[^\s"'<>]*)?""",
             RegexOption.IGNORE_CASE,
