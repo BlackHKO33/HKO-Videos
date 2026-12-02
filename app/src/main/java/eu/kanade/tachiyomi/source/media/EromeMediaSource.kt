@@ -88,7 +88,7 @@ class EromeMediaSource(
         return MediaAsset(
             url = item.url,
             mimeType = mimeType,
-            headers = mapOf("Referer" to BASE_URL),
+            headers = mapOf("Referer" to item.description?.takeIf { it.startsWith(BASE_URL) } ?: BASE_URL),
         )
     }
 
