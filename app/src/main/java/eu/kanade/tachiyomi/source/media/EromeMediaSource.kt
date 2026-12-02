@@ -96,7 +96,11 @@ class EromeMediaSource(
                     id = "${item.url}#video-html-$index",
                     url = url,
                     type = MediaItemType.VIDEO,
-                    title = if (albumTitle.isBlank()) "Vídeo ${videoItems.size + index + 1}" else "$albumTitle · Vídeo ${videoItems.size + index + 1}",
+                    title = if (albumTitle.isBlank()) {
+                        "Vídeo ${videoItems.size + index + 1}"
+                    } else {
+                        "$albumTitle · Vídeo ${videoItems.size + index + 1}"
+                    },
                     thumbnailUrl = null,
                     description = item.url,
                 )
@@ -116,7 +120,7 @@ class EromeMediaSource(
             url = item.url,
             mimeType = mimeType,
             headers = mapOf(
-                "Referer" to item.description?.takeIf { it.startsWith(BASE_URL) } ?: BASE_URL,
+                "Referer" to (item.description?.takeIf { it.startsWith(BASE_URL) } ?: BASE_URL),
             ),
         )
     }
