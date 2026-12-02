@@ -1,7 +1,7 @@
 package eu.kanade.tachiyomi.source.media
 
-import okhttp3.OkHttpClient
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
@@ -88,7 +88,9 @@ class EromeMediaSource(
         return MediaAsset(
             url = item.url,
             mimeType = mimeType,
-            headers = mapOf("Referer" to item.description?.takeIf { it.startsWith(BASE_URL) } ?: BASE_URL),
+            headers = mapOf(
+                "Referer" to item.description?.takeIf { it.startsWith(BASE_URL) } ?: BASE_URL,
+            ),
         )
     }
 
@@ -130,7 +132,7 @@ class EromeMediaSource(
             type = MediaItemType.VIDEO,
             title = if (albumTitle.isBlank()) "Vídeo ${index + 1}" else "$albumTitle · Vídeo ${index + 1}",
             thumbnailUrl = poster,
-            description = albumTitle,
+            description = albumUrl,
         )
     }
 
