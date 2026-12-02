@@ -218,7 +218,7 @@ class EromeMediaSource(
         const val MOBILE_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
         val VIDEO_URL_REGEX = Regex(
-            """https?://v\d+\.erome\.com/[^\s"'<>]+?\.(?:mp4|m4v|m3u8)(?:\?[^\s"'<>]*)?""",
+            """https?:\\?/\\?/v\d+\.erome\.com\\?/[^\s"'<>\\]]+""",
             RegexOption.IGNORE_CASE,
         )
     }
