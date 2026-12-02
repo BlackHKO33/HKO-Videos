@@ -46,6 +46,8 @@ import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
 import java.util.Locale
 
+private const val EROME_SOURCE_ID = "913000000005"
+
 /**
  * The manager of extensions installed as another apk which extend the available sources. It handles
  * the retrieval of remotely available extensions as well as installing, updating and removing them.
