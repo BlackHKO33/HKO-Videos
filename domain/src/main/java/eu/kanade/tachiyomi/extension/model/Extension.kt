@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.extension.model
 
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.media.MediaSource
 import eu.kanade.tachiyomi.source.video.VideoSource
 import mihon.domain.extension.model.ContentWarning
 import mihon.domain.extension.model.ExtensionStore
@@ -96,6 +97,7 @@ sealed interface Extension {
         val pkgFactory: String?,
         val sources: List<Source>,
         val videoSources: List<VideoSource> = emptyList(),
+        val mediaSources: List<MediaSource> = emptyList(),
         override val hasUpdate: Boolean = false,
         val isObsolete: Boolean = false,
         override val store: ExtensionStore? = null,

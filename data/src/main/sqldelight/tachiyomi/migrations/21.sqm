@@ -1,0 +1,9 @@
+ALTER TABLE media_entry ADD COLUMN remote_id TEXT NOT NULL DEFAULT '';
+
+UPDATE media_entry SET remote_id = remote_url;
+
+CREATE UNIQUE INDEX media_entry_root_remote_id_index
+ON media_entry(source_id, remote_id) WHERE parent_id IS NULL;
+
+CREATE UNIQUE INDEX media_entry_child_remote_id_index
+ON media_entry(source_id, remote_id, parent_id) WHERE parent_id IS NOT NULL;

@@ -1,0 +1,36 @@
+CREATE TABLE media_entry_category(
+    media_entry_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    UNIQUE(media_entry_id, category_id),
+    FOREIGN KEY(media_entry_id) REFERENCES media_entry(id)
+    ON DELETE CASCADE,
+    FOREIGN KEY(category_id) REFERENCES category(id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX media_entry_category_category_id_index ON media_entry_category(category_id);
+
+insert:
+INSERT INTO media_entry_category(media_entry_id, category_id)
+VALUES (:mediaEntryId, :categoryId)
+ON CONFLICT(media_entry_id, category_id) DO NOTHING;
+
+deleteByMediaEntryId:
+DELETE FROM media_entry_category
+WHERE media_entry_id = :mediaEntryId;
+
+getCategoriesByMediaEntryId:
+SELECT C.id, C.name, C.`order`, C.flags
+FROM category C
+JOIN media_entry_category MC ON C.id = MC.category_id
+WHERE MC.media_entry_id = :mediaEntryId
+ORDER BY C.`order`;
+
+getMediaEntriesByCategoryId:
+SELECT M.id, M.source_id, M.remote_url, M.parent_id, M.item_type, M.remote_title,
+       M.remote_thumbnail, M.remote_description, M.remote_mime_type, M.local_uri,
+       M.user_favorite_at, M.remote_order
+FROM media_entry M
+JOIN media_entry_category MC ON M.id = MC.media_entry_id
+WHERE MC.category_id = :categoryId
+ORDER BY M.remote_order, M.id;

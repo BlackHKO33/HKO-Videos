@@ -10,6 +10,10 @@ import eu.kanade.domain.extension.interactor.TrustExtension
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceFactory
+import eu.kanade.tachiyomi.source.media.LegacyMangaMediaSource
+import eu.kanade.tachiyomi.source.media.LegacyVideoMediaSource
+import eu.kanade.tachiyomi.source.media.MediaSource
+import eu.kanade.tachiyomi.source.media.MediaSourceFactory
 import eu.kanade.tachiyomi.source.video.VideoSource
 import eu.kanade.tachiyomi.source.video.VideoSourceFactory
 import eu.kanade.tachiyomi.util.lang.Hash
@@ -405,6 +409,7 @@ internal object ExtensionLoader {
 
         val sources = mutableListOf<Source>()
         val videoSources = mutableListOf<VideoSource>()
+        val mediaSources = mutableListOf<MediaSource>()
         sourceClasses.split(";").forEach { className ->
             val sourceClass = className.trim().let {
                 if (it.startsWith(".")) pkgInfo.packageName + it else it
@@ -432,6 +437,16 @@ internal object ExtensionLoader {
                         recognized = true
                     }
                 }
+                when (obj) {
+                    is MediaSource -> {
+                        mediaSources += obj
+                        recognized = true
+                    }
+                    is MediaSourceFactory -> {
+                        mediaSources += obj.createMediaSources()
+                        recognized = true
+                    }
+                }
                 if (!recognized) {
                     throw Exception("Unknown source class type: ${obj.javaClass}")
                 }
@@ -444,7 +459,15 @@ internal object ExtensionLoader {
             }
         }
 
-        val langs = sources.map { it.lang }.toSet()
+        val explicitMediaSourceIds = mediaSources.mapTo(HashSet()) { it.id }
+        mediaSources += sources
+            .filterNot { it.id.toString() in explicitMediaSourceIds }
+            .map(::LegacyMangaMediaSource)
+        mediaSources += videoSources
+            .filterNot { it.id in explicitMediaSourceIds }
+            .map(::LegacyVideoMediaSource)
+
+        val langs = (sources.map { it.lang } + videoSources.map { it.lang } + mediaSources.map { it.lang }).toSet()
         val lang = when (langs.size) {
             0 -> ""
             1 -> langs.first()
@@ -462,6 +485,7 @@ internal object ExtensionLoader {
             sources = sources,
             pkgFactory = metaData.getString(METADATA_SOURCE_FACTORY),
             videoSources = videoSources,
+            mediaSources = mediaSources,
             isShared = extensionInfo.isShared,
             signatures = signatures,
             store = store,

@@ -70,6 +70,8 @@ import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.applyFilter
+import tachiyomi.domain.media.model.MediaEntry
+import tachiyomi.domain.media.repository.MediaEntryRepository
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracksPerManga
 import tachiyomi.domain.track.model.Track
@@ -98,9 +100,13 @@ class LibraryViewModel(
     private val downloadManager: DownloadManager,
     private val downloadCache: DownloadCache,
     private val trackerManager: TrackerManager,
+    private val mediaEntryRepository: MediaEntryRepository,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
+
+    private val mediaEntries = mediaEntryRepository.getTopLevelAsFlow()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     private val searchQuery = MutableStateFlow<String?>(null)
 
@@ -189,7 +195,8 @@ class LibraryViewModel(
         library,
         combine(searchQuery, selection, dialog, ::Triple),
         combine(activeCategoryIndex, displayPreferences, hasActiveFilters, ::Triple),
-    ) { library, (searchQuery, selection, dialog), (activeCategoryIndex, display, hasActiveFilters) ->
+        mediaEntries,
+    ) { library, (searchQuery, selection, dialog), (activeCategoryIndex, display, hasActiveFilters), mediaEntries ->
         State(
             isLoading = library == null,
             searchQuery = searchQuery,
@@ -202,6 +209,7 @@ class LibraryViewModel(
             libraryData = library?.data ?: LibraryData(),
             activeCategoryIndex = activeCategoryIndex,
             groupedFavorites = library?.groupedFavorites.orEmpty(),
+            mediaEntries = mediaEntries,
         )
     }
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
@@ -803,6 +811,7 @@ class LibraryViewModel(
         val libraryData: LibraryData = LibraryData(),
         private val activeCategoryIndex: Int = 0,
         private val groupedFavorites: Map<Category, List</* LibraryItem */ Long>> = emptyMap(),
+        val mediaEntries: List<MediaEntry> = emptyList(),
     ) {
         val displayedCategories: List<Category> = groupedFavorites.keys.toList()
 
