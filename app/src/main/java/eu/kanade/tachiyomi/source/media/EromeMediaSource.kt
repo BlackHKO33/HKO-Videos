@@ -86,11 +86,9 @@ class EromeMediaSource(
         // Some album pages expose the MP4 URL in inline player configuration instead
         // of a populated <source>. Recover EroMe's v*.erome.com MP4 URLs from the
         // returned HTML as a fallback, including JSON-escaped URLs.
-        val htmlVideoUrls = VIDEO_URL_REGEX.findAll(document.html())
-            .mapNotNull { match ->
-                val raw = match.value.replace("\\\\/", "/").replace("\\/", "/")
-                resolveUrl(raw, item.url)
-            }
+        val normalizedHtml = document.html().replace("\\/", "/")
+        val htmlVideoUrls = VIDEO_URL_REGEX.findAll(normalizedHtml)
+            .mapNotNull { match -> resolveUrl(match.value, item.url) }
             .distinct()
             .filterNot { url -> videoItems.any { it.url == url } }
             .mapIndexed { index, url ->
@@ -192,7 +190,7 @@ class EromeMediaSource(
     private companion object {
         const val BASE_URL = "https://www.erome.com"
         val VIDEO_URL_REGEX = Regex(
-            """https?:\\?/\\?/v\d+\.erome\.com/[^\\s"'<>\\]+?\.(?:mp4|m4v|m3u8)(?:\?[^\s"'<>\\]*)?""",
+            """https?://v\d+\.erome\.com/[^\s"'<>]+?\.(?:mp4|m4v|m3u8)(?:\?[^\s"'<>]*)?""",
             RegexOption.IGNORE_CASE,
         )
     }
