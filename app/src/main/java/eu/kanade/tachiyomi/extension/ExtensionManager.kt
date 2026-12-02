@@ -12,7 +12,9 @@ import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.extension.util.ExtensionInstallReceiver
 import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+import eu.kanade.tachiyomi.source.media.EromeMediaSource
 import eu.kanade.tachiyomi.source.media.MediaSource
+import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -62,6 +64,7 @@ class ExtensionManager(
     private val updateExtensionStores: UpdateExtensionStores,
     private val installer: ExtensionInstaller,
     private val extensionUpdateNotifier: ExtensionUpdateNotifier,
+    private val networkHelper: NetworkHelper,
 ) {
 
     private val initialized = CompletableDeferred<Unit>()
@@ -76,7 +79,10 @@ class ExtensionManager(
     val loadedExtensionsFlow = loadedExtensionMapFlow.mapExtensionsWhenInitialized()
 
     val loadedMediaSourcesFlow: Flow<List<MediaSource>> = loadedExtensionsFlow.map { extensions ->
-        extensions.flatMap(Extension.Loaded::mediaSources)
+        val sources = extensions.flatMap(Extension.Loaded::mediaSources)
+        sources.map { source ->
+            if (source.id == EROME_SOURCE_ID) EromeMediaSource(source, networkHelper.client) else source
+        }
     }
 
     // Every store's listing, since more than one store can list the same extension
