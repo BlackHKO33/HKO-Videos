@@ -192,7 +192,7 @@ class EromeMediaSource(
     private companion object {
         const val BASE_URL = "https://www.erome.com"
         val VIDEO_URL_REGEX = Regex(
-            """https?:\\?/\\?/v\\d+\\.erome\\.com\\/[^\\s"'<>\\\\]+?\\.(?:mp4|m4v|m3u8)(?:\\?[^\\s"'<>\\\\]*)?""",
+            """https?:\\?/\\?/v\\d+\\.erome\\.com/[^\\s"'<>\\\\]+?\\.(?:mp4|m4v|m3u8)(?:\\?[^\\s"'<>\\\\]*)?""",
             RegexOption.IGNORE_CASE,
         )
     }
