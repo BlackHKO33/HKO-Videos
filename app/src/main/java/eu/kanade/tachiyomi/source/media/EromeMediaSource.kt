@@ -5,6 +5,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Adds video extraction to the existing EroMe manga extension without changing its APK.
@@ -42,12 +44,14 @@ class EromeMediaSource(
             .get()
             .build()
 
-        val document = client.newCall(request).execute().use { response ->
-            check(response.isSuccessful) {
-                "EroMe respondió con HTTP ${response.code}"
+        val document = withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                check(response.isSuccessful) {
+                    "EroMe respondió con HTTP ${response.code}"
+                }
+                val body = response.body ?: error("EroMe devolvió una respuesta vacía")
+                Jsoup.parse(body.string(), item.url)
             }
-            val body = response.body ?: error("EroMe devolvió una respuesta vacía")
-            Jsoup.parse(body.string(), item.url)
         }
 
         val albumTitle = document.selectFirst(".album-title, .page-content h1, h1")
