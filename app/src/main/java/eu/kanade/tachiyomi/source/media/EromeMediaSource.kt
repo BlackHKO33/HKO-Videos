@@ -96,8 +96,19 @@ class EromeMediaSource(
         // of a populated <source>. Recover EroMe's v*.erome.com MP4 URLs from the
         // returned HTML as a fallback, including JSON-escaped URLs.
         val normalizedHtml = document.html().replace("\\/", "/")
-        val htmlVideoUrls = VIDEO_URL_REGEX.findAll(normalizedHtml)
-            .mapNotNull { match -> resolveUrl(match.value, item.url) }
+        val configuredVideoUrls = document.select("[data-setup], [data-video], [data-src], [data-url]")
+            .flatMap { element ->
+                sequenceOf(
+                    element.attr("data-setup"),
+                    element.attr("data-video"),
+                    element.attr("data-src"),
+                    element.attr("data-url"),
+                ).flatMap { value ->
+                    VIDEO_URL_REGEX.findAll(value).map { it.value }
+                }.toList()
+            }
+        val htmlVideoUrls = (VIDEO_URL_REGEX.findAll(normalizedHtml).map { it.value } + configuredVideoUrls.asSequence())
+            .mapNotNull { match -> resolveUrl(match, item.url) }
             .distinct()
             .filterNot { url -> videoItems.any { it.url == url } }
             .mapIndexed { index, url ->
@@ -140,7 +151,9 @@ class EromeMediaSource(
         albumTitle: String,
         index: Int,
     ): MediaItem? {
-        val source = sequenceOf(
+        val setupUrls = VIDEO_URL_REGEX.findAll(video.attr("data-setup"))
+            .map { it.value }
+        val source = (sequenceOf(
             video.attr("src"),
             video.attr("data-src"),
             video.attr("data-video"),
@@ -156,7 +169,7 @@ class EromeMediaSource(
                     child.attr("data-mp4"),
                 )
             },
-        ).mapNotNull { raw -> resolveUrl(raw, albumUrl) }
+        ) + setupUrls).mapNotNull { raw -> resolveUrl(raw, albumUrl) }
             .firstOrNull() ?: return null
 
         val poster = firstNonBlank(
