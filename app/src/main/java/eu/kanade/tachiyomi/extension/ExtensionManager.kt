@@ -47,6 +47,7 @@ import tachiyomi.i18n.MR
 import java.util.Locale
 
 private const val EROME_SOURCE_ID = "913000000005"
+private const val EROME_VIDEOS_SOURCE_ID = "913000000006"
 
 /**
  * The manager of extensions installed as another apk which extend the available sources. It handles
@@ -83,7 +84,7 @@ class ExtensionManager(
     val loadedMediaSourcesFlow: Flow<List<MediaSource>> = loadedExtensionsFlow.map { extensions ->
         val sources = extensions.flatMap(Extension.Loaded::mediaSources)
         sources.map { source ->
-            if (source.id == EROME_SOURCE_ID) EromeMediaSource(source, networkHelper.client) else source
+            if (source.id == EROME_SOURCE_ID || source.id == EROME_VIDEOS_SOURCE_ID) {\n                EromeMediaSource(source, networkHelper.client)\n            } else {\n                source\n            }
         }
     }
 
