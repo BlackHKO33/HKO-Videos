@@ -14,6 +14,7 @@ android {
 }
 
 dependencies {
+    api(projects.mediaSourceApi)
     implementation(projects.core.common)
 
     implementation(libs.kotlinx.serialization.json)
