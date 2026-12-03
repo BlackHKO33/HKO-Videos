@@ -18,6 +18,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +78,11 @@ private fun MediaEntryContent(
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
 ) {
+    var selectedTab by remember(state.entry?.id) { mutableStateOf(0) }
+    val imageChildren = state.children.filter { it.type == "IMAGE" }
+    val videoChildren = state.children.filter { it.type == "VIDEO" }
+    val visibleChildren = if (selectedTab == 0) imageChildren else videoChildren
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -113,7 +120,21 @@ private fun MediaEntryContent(
                     }
                     state.entry?.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 }
-                items(state.children, key = { it.id }) { child ->
+                item {
+                    TabRow(selectedTabIndex = selectedTab) {
+                        Tab(
+                            selected = selectedTab == 0,
+                            onClick = { selectedTab = 0 },
+                            text = { Text("Imágenes (${imageChildren.size})") },
+                        )
+                        Tab(
+                            selected = selectedTab == 1,
+                            onClick = { selectedTab = 1 },
+                            text = { Text("Vídeos (${videoChildren.size})") },
+                        )
+                    }
+                }
+                items(visibleChildren, key = { it.id }) { child ->
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { onOpen(child) },
                     ) {
@@ -138,8 +159,13 @@ private fun MediaEntryContent(
                         }
                     }
                 }
-                if (state.children.isEmpty() && state.entry?.type == "COLLECTION") {
-                    item { Text("Todavía no hay contenido cargado.") }
+                if (state.entry?.type == "COLLECTION" && visibleChildren.isEmpty()) {
+                    item {
+                        Text(
+                            if (selectedTab == 0) "Este álbum no contiene imágenes detectadas."
+                            else "Este álbum no contiene vídeos detectados.",
+                        )
+                    }
                 }
                 if (state.hasNextPage) {
                     item {
