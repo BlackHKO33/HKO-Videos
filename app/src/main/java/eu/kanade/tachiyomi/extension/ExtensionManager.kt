@@ -84,7 +84,11 @@ class ExtensionManager(
     val loadedMediaSourcesFlow: Flow<List<MediaSource>> = loadedExtensionsFlow.map { extensions ->
         val sources = extensions.flatMap(Extension.Loaded::mediaSources)
         sources.map { source ->
-            if (source.id == EROME_SOURCE_ID || source.id == EROME_VIDEOS_SOURCE_ID) {\n                EromeMediaSource(source, networkHelper.client)\n            } else {\n                source\n            }
+            if (source.id == EROME_SOURCE_ID || source.id == EROME_VIDEOS_SOURCE_ID) {
+                EromeMediaSource(source, networkHelper.client)
+            } else {
+                source
+            }
         }
     }
 
