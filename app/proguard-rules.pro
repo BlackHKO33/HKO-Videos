@@ -4,6 +4,9 @@
 -keepattributes Signature
 -keep,allowshrinking class * extends uy.kohesive.injekt.api.FullTypeReference
 
+# Keep the media extension API: extension APKs resolve these classes from the host app.
+-keep class eu.kanade.tachiyomi.source.media.** { *; }
+
 # Keep common dependencies used in extensions
 -keep,allowoptimization class androidx.preference.** { public protected *; }
 -keep,allowoptimization class kotlin.** { public protected *; }
