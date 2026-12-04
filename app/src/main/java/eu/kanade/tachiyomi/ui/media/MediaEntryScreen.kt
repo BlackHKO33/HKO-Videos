@@ -54,7 +54,7 @@ class MediaEntryScreen(
 
         LaunchedEffect(entryId, sourceId, collectionUrl) {
             if (entryId != null) {
-                viewModel.load(entryId)
+                entryId?.let(viewModel::load)
             } else if (sourceId != null && collectionUrl != null) {
                 viewModel.loadCollection(sourceId, collectionUrl, collectionTitle)
             }
