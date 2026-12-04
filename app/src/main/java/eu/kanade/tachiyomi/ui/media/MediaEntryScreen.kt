@@ -72,6 +72,7 @@ class MediaEntryScreen(
             },
             onRetry = { entryId?.let(viewModel::load) },
             onLoadMore = viewModel::loadNextPage,
+            onDownloadAll = viewModel::downloadCollection,
         )
     }
 }
@@ -84,6 +85,7 @@ private fun MediaEntryContent(
     onOpen: (MediaEntry) -> Unit,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
+    onDownloadAll: () -> Unit,
 ) {
     var selectedTab by remember(state.entry?.id) { mutableStateOf(0) }
     val imageChildren = state.children.filter { it.type == "IMAGE" }
@@ -126,6 +128,26 @@ private fun MediaEntryContent(
                         )
                     }
                     state.entry?.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                }
+                if (state.entry?.type == "COLLECTION") {
+                    item {
+                        Button(
+                            onClick = onDownloadAll,
+                            enabled = !state.isDownloading && state.children.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            if (state.isDownloading) {
+                                CircularProgressIndicator()
+                                Text("Descargando ${state.downloadCompleted}/${state.downloadTotal}")
+                            } else {
+                                Text("Descargar álbum completo")
+                            }
+                        }
+                        state.downloadMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        state.downloadError?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
                 item {
                     TabRow(selectedTabIndex = selectedTab) {
