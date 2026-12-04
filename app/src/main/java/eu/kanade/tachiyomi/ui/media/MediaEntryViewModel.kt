@@ -34,19 +34,25 @@ class MediaEntryViewModel(
             runCatching {
                 val entry = repository.getById(entryId)
                     ?: error("No se encontró este elemento")
-                val hasNextPage = if (entry.type == "COLLECTION") {
-                    syncMediaCatalog.getContent(entry, page = 1).hasNextPage
+                val contentResult = if (entry.type == "COLLECTION") {
+                    syncMediaCatalog.getContent(entry, page = 1)
                 } else {
-                    false
+                    null
                 }
-                Triple(entry, repository.getChildren(entry.id), hasNextPage)
-            }.onSuccess { (entry, children, hasNextPage) ->
+                Triple(
+                    entry,
+                    repository.getChildren(entry.id),
+                    contentResult?.hasNextPage ?: false,
+                    contentResult?.diagnostic,
+                )
+            }.onSuccess { (entry, children, hasNextPage, diagnostic) ->
                 _state.value = State(
                     entry = entry,
                     entryId = entryId,
                     children = children,
                     page = 1,
                     hasNextPage = hasNextPage,
+                    diagnostic = diagnostic,
                 )
             }.onFailure { error ->
                 _state.value = State(
@@ -98,5 +104,6 @@ class MediaEntryViewModel(
         val isLoadingMore: Boolean = false,
         val error: String? = null,
         val paginationError: String? = null,
+        val diagnostic: String? = null,
     )
 }
