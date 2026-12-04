@@ -85,12 +85,39 @@ class EromeMediaSource(
             )
         }
 
-        // EroMe normally places the playable MP4 in a nested <source src="...">.
-        // Keep video extraction independent from the image selector so mixed albums
-        // cannot silently lose their video entries when the markup differs.
-        val videoItems = document.select("video").mapIndexedNotNull { index, video ->
-            createVideoItem(video, item.url, albumTitle, index)
-        }
+        // EroMe stores each playable item inside a .media-group. Video albums use
+        // a hidden .video-lg container whose <video> element contains one or more
+        // <source src="..."> nodes. Select the source nodes directly: relying only
+        // on the outer <video> element misses variants and can count Video.js clones.
+        val videoItems = document.select(
+            ".media-group .video-lg source[src], .media-group video source[src], video source[src]",
+        ).mapNotNull { source ->
+            val videoUrl = resolveUrl(source.attr("src"), item.url) ?: return@mapNotNull null
+            val mediaGroup = source.closest(".media-group")
+            val poster = source.closest("video")?.let { video ->
+                firstNonBlank(
+                    video.absUrl("poster"),
+                    video.attr("poster"),
+                    video.absUrl("data-poster"),
+                    video.attr("data-poster"),
+                )
+            }
+            val mediaId = mediaGroup?.selectFirst(".video-lg video, video")?.id()
+                ?.removeSuffix("_html5_api")
+                ?.removePrefix("player-lg-")
+                ?.removePrefix("player-")
+                ?.takeIf(String::isNotBlank)
+                ?: videoUrl.substringBefore('?').substringAfterLast('/').substringBeforeLast('.')
+
+            MediaItem(
+                id = "${item.url}#video-$mediaId",
+                url = videoUrl,
+                type = MediaItemType.VIDEO,
+                title = if (albumTitle.isBlank()) "Vídeo" else albumTitle,
+                thumbnailUrl = poster,
+                description = item.url,
+            )
+        }.distinctBy { it.url }
 
         // Some album pages expose the MP4 URL in inline player configuration instead
         // of a populated <source>. Recover EroMe's v*.erome.com MP4 URLs from the
