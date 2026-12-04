@@ -168,6 +168,15 @@ private fun MediaEntryContent(
                                 "Este álbum no contiene vídeos detectados."
                             },
                         )
+                        if (selectedTab == 1) {
+                            state.diagnostic?.let { diagnostic ->
+                                Text(
+                                    diagnostic,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
                 if (state.hasNextPage) {
