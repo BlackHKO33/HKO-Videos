@@ -44,6 +44,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.manga.notes.MangaNotesScreen
+import eu.kanade.tachiyomi.ui.media.MediaEntryScreen
 import eu.kanade.tachiyomi.ui.manga.track.TrackInfoDialogHomeScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
@@ -61,6 +62,8 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.presentation.core.screens.LoadingScreen
+
+private const val EROME_VIDEOS_SOURCE_ID = "913000000006"
 
 class MangaScreen(
     private val mangaId: Long,
@@ -112,7 +115,19 @@ class MangaScreen(
             chapterSwipeStartAction = viewModel.chapterSwipeStartAction,
             chapterSwipeEndAction = viewModel.chapterSwipeEndAction,
             navigateUp = navigator::pop,
-            onChapterClicked = { openChapter(context, it) },
+            onChapterClicked = {
+                if (successState.source.id.toString() == EROME_VIDEOS_SOURCE_ID) {
+                    navigator.push(
+                        MediaEntryScreen(
+                            sourceId = EROME_VIDEOS_SOURCE_ID,
+                            collectionUrl = it.url,
+                            collectionTitle = successState.manga.title,
+                        ),
+                    )
+                } else {
+                    openChapter(context, it)
+                }
+            },
             onDownloadChapter = viewModel::runChapterDownloadActions.takeIf { !successState.source.isLocalOrStub() },
             downloadProgressProvider = viewModel::getDownloadProgress,
             onAddToLibraryClicked = {
