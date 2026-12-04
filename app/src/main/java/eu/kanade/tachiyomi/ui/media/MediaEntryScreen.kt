@@ -145,7 +145,11 @@ private fun MediaEntryContent(
                         }
                         state.downloadMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         state.downloadError?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                it,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
                     }
                 }
