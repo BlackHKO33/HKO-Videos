@@ -200,7 +200,7 @@ class MediaEntryViewModel(
     }
 
     private fun safeFileName(value: String): String =
-        value.replace(Regex("[\\\\/:*?\\"<>|]"), "_").trim().take(100).ifBlank { "archivo" }
+        value.replace(Regex("""[\\/:*?"<>|]"""), "_").trim().take(100).ifBlank { "archivo" }
 
     private fun extensionFor(type: String, url: String, mimeType: String?): String {
         val fromUrl = url.substringBefore('?').substringBefore('#').substringAfterLast('.', "")
