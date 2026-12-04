@@ -61,6 +61,7 @@ class SyncMediaCatalog(
         return SyncedMediaPage(
             entries = persistPage(parent.sourceId, parent.id, result.items),
             hasNextPage = result.hasNextPage,
+            diagnostic = result.diagnostic,
         )
     }
 
@@ -102,4 +103,5 @@ class SyncMediaCatalog(
 data class SyncedMediaPage(
     val entries: List<MediaEntry>,
     val hasNextPage: Boolean,
+    val diagnostic: String? = null,
 )
