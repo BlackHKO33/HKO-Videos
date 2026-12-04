@@ -28,6 +28,39 @@ class MediaEntryViewModel(
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
+    fun loadCollection(sourceId: String, url: String, title: String?) {
+        viewModelScope.launch {
+            _state.value = State(isLoading = true)
+            runCatching {
+                val existing = repository.getBySourceAndRemoteId(
+                    sourceId = sourceId,
+                    remoteId = url,
+                    parentId = null,
+                )
+                val entryId = existing?.id ?: repository.upsert(
+                    MediaEntry(
+                        id = 0,
+                        sourceId = sourceId,
+                        remoteId = url,
+                        url = url,
+                        parentId = null,
+                        type = "COLLECTION",
+                        title = title,
+                        thumbnailUrl = null,
+                        description = null,
+                        mimeType = null,
+                        localUri = null,
+                        favoriteAt = null,
+                        order = 0,
+                    ),
+                )
+                entryId
+            }.onSuccess { load(it) }.onFailure { error ->
+                _state.value = State(error = error.message ?: "No se pudo abrir el álbum")
+            }
+        }
+    }
+
     fun load(entryId: Long) {
         viewModelScope.launch {
             _state.value = State(isLoading = true, entryId = entryId)
