@@ -40,7 +40,10 @@ import eu.kanade.tachiyomi.ui.media.MediaEntryViewModel
 import tachiyomi.domain.media.model.MediaEntry
 
 class MediaEntryScreen(
-    private val entryId: Long,
+    private val entryId: Long? = null,
+    private val sourceId: String? = null,
+    private val collectionUrl: String? = null,
+    private val collectionTitle: String? = null,
 ) : Screen() {
 
     @Composable
@@ -49,8 +52,12 @@ class MediaEntryScreen(
         val viewModel = metroViewModel<MediaEntryViewModel>()
         val state by viewModel.state.collectAsStateWithLifecycle()
 
-        LaunchedEffect(entryId) {
-            viewModel.load(entryId)
+        LaunchedEffect(entryId, sourceId, collectionUrl) {
+            if (entryId != null) {
+                viewModel.load(entryId)
+            } else if (sourceId != null && collectionUrl != null) {
+                viewModel.loadCollection(sourceId, collectionUrl, collectionTitle)
+            }
         }
 
         MediaEntryContent(
