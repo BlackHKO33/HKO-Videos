@@ -3,25 +3,25 @@ package eu.kanade.tachiyomi.ui.media
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import eu.kanade.domain.media.interactor.GetMediaAsset
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import tachiyomi.domain.storage.service.StorageManager
-import java.net.HttpURLConnection
-import java.net.URL
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import eu.kanade.domain.media.interactor.GetMediaAsset
 import eu.kanade.domain.media.interactor.SyncMediaCatalog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tachiyomi.domain.media.model.MediaEntry
 import tachiyomi.domain.media.repository.MediaEntryRepository
+import tachiyomi.domain.storage.service.StorageManager
+import java.net.HttpURLConnection
+import java.net.URL
 
 @Inject
 @ViewModelKey
