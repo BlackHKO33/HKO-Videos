@@ -156,7 +156,14 @@ private fun downloadMedia(
         else -> asset.url.substringBefore('?').substringAfterLast('.', "jpg")
             .takeIf { it.length in 2..5 } ?: "jpg"
     }
-    val baseName = entry.title?.takeIf(String::isNotBlank) ?: "HKO-${entry.type.lowercase()}"
+    val videoFileName = if (entry.type == "VIDEO") {
+        Uri.parse(asset.url).lastPathSegment?.substringBeforeLast('.')?.takeIf(String::isNotBlank)
+    } else {
+        null
+    }
+    val baseName = videoFileName
+        ?: entry.title?.takeIf(String::isNotBlank)
+        ?: "HKO-${entry.type.lowercase()}"
     val safeName = baseName.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(100)
     val fileName = if (safeName.substringAfterLast('.', "").equals(extension, ignoreCase = true)) {
         safeName
