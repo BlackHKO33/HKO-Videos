@@ -39,20 +39,15 @@ class MediaEntryViewModel(
                 } else {
                     null
                 }
-                Triple(
-                    entry,
-                    repository.getChildren(entry.id),
-                    contentResult?.hasNextPage ?: false,
-                    contentResult?.diagnostic,
-                )
-            }.onSuccess { (entry, children, hasNextPage, diagnostic) ->
+                Triple(entry, repository.getChildren(entry.id), contentResult)
+            }.onSuccess { (entry, children, contentResult) ->
                 _state.value = State(
                     entry = entry,
                     entryId = entryId,
                     children = children,
                     page = 1,
-                    hasNextPage = hasNextPage,
-                    diagnostic = diagnostic,
+                    hasNextPage = contentResult?.hasNextPage ?: false,
+                    diagnostic = contentResult?.diagnostic,
                 )
             }.onFailure { error ->
                 _state.value = State(
