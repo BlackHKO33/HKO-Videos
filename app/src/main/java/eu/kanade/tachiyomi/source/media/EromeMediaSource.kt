@@ -67,24 +67,30 @@ class EromeMediaSource(
         val albumTitle = document.selectFirst(".album-title, .page-content h1, h1")
             ?.text()?.trim().orEmpty().ifBlank { item.title.orEmpty() }
 
-        val imageItems = document.select("div.img img").mapIndexedNotNull { index, image ->
+        val imageItems = document.select("div.img img").mapNotNull { image ->
             val imageUrl = firstNonBlank(
                 image.absUrl("data-src"),
                 image.absUrl("src"),
                 image.absUrl("data-original"),
                 image.attr("data-src"),
                 image.attr("src"),
-            ) ?: return@mapIndexedNotNull null
+            ) ?: return@mapNotNull null
 
             MediaItem(
-                id = "${item.url}#image-$index",
+                id = "",
                 url = imageUrl,
                 type = MediaItemType.IMAGE,
-                title = "Imagen ${index + 1}",
+                title = null,
                 thumbnailUrl = imageUrl,
                 description = albumTitle,
             )
-        }
+        }.distinctBy { it.url }
+            .mapIndexed { index, image ->
+                image.copy(
+                    id = "${item.url}#image-$index",
+                    title = "Imagen ${index + 1}",
+                )
+            }
 
         // EroMe stores each playable item inside a .media-group. Video albums use
         // a hidden .video-lg container whose <video> element contains one or more
