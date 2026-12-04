@@ -49,6 +49,7 @@ enum class MediaItemType {
 data class MediaPage(
     val items: List<MediaItem>,
     val hasNextPage: Boolean,
+    val diagnostic: String? = null,
 )
 
 /** A playable or displayable resource resolved by a [MediaSource]. */
