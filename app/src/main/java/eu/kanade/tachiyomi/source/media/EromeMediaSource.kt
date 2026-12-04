@@ -118,7 +118,7 @@ class EromeMediaSource(
                 thumbnailUrl = poster,
                 description = item.url,
             )
-        }.distinctBy { it.url }
+        }.distinctBy { it.url }.toList()
 
         // Some album pages expose the MP4 URL in inline player configuration instead
         // of a populated <source>. Recover EroMe's v*.erome.com MP4 URLs from the
