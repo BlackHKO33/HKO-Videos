@@ -1,6 +1,10 @@
 package eu.kanade.tachiyomi.ui.media
 
+import android.app.DownloadManager
 import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -98,6 +102,13 @@ private fun MediaAssetContent(
                         Text("←", style = MaterialTheme.typography.titleLarge)
                     }
                 },
+                actions = {
+                    if (entry != null && asset != null && entry.type != "COLLECTION") {
+                        IconButton(onClick = { downloadMedia(context, entry, asset) }) {
+                            Text("↓", style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                },
             )
         },
     ) { padding ->
@@ -132,6 +143,37 @@ private fun MediaAssetContent(
             }
         }
     }
+}
+
+private fun downloadMedia(
+    context: Context,
+    entry: MediaEntry,
+    asset: eu.kanade.tachiyomi.source.media.MediaAsset,
+) {
+    val extension = when (entry.type) {
+        "VIDEO" -> asset.url.substringBefore('?').substringAfterLast('.', "mp4")
+            .takeIf { it.length in 2..5 } ?: "mp4"
+        else -> asset.url.substringBefore('?').substringAfterLast('.', "jpg")
+            .takeIf { it.length in 2..5 } ?: "jpg"
+    }
+    val baseName = entry.title?.takeIf(String::isNotBlank) ?: "HKO-${entry.type.lowercase()}"
+    val safeName = baseName.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(100)
+    val fileName = if (safeName.substringAfterLast('.', "").equals(extension, ignoreCase = true)) {
+        safeName
+    } else {
+        "$safeName.$extension"
+    }
+    val request = DownloadManager.Request(Uri.parse(asset.url))
+        .setTitle(fileName)
+        .setDescription("Descargando desde HKO-Videos")
+        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+    asset.headers.forEach { (name, value) -> request.addRequestHeader(name, value) }
+    asset.mimeType?.let(request::setMimeType)
+
+    val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+    manager.enqueue(request)
+    Toast.makeText(context, "Descarga iniciada: $fileName", Toast.LENGTH_SHORT).show()
 }
 
 private fun createMediaPlayer(
