@@ -50,7 +50,10 @@ data class MediaPage(
     val items: List<MediaItem>,
     val hasNextPage: Boolean,
     val diagnostic: String? = null,
-)
+) {
+    // Keep the original JVM constructor so already-published extensions remain compatible.
+    constructor(items: List<MediaItem>, hasNextPage: Boolean) : this(items, hasNextPage, null)
+}
 
 /** A playable or displayable resource resolved by a [MediaSource]. */
 data class MediaAsset(
