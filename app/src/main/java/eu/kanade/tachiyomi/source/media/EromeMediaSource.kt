@@ -157,6 +157,7 @@ class EromeMediaSource(
                     description = item.url,
                 )
             }
+            .toList()
 
         val mediaItems = (imageItems + videoItems + htmlVideoUrls).distinctBy { it.id }
         val sourceSelectorCount = document.select(
