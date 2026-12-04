@@ -70,7 +70,7 @@ class MediaEntryScreen(
                     navigator.push(MediaAssetScreen(child.id))
                 }
             },
-            onRetry = { viewModel.load(entryId) },
+            onRetry = { entryId?.let(viewModel::load) },
             onLoadMore = viewModel::loadNextPage,
         )
     }
