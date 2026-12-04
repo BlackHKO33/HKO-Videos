@@ -53,13 +53,14 @@ class EromeMediaSource(
             .get()
             .build()
 
-        val document = withContext(Dispatchers.IO) {
+        val (document, responseCode, htmlLength) = withContext(Dispatchers.IO) {
             client.newCall(request).execute().use { response ->
                 check(response.isSuccessful) {
                     "EroMe respondió con HTTP ${response.code}"
                 }
                 val body = response.body ?: error("EroMe devolvió una respuesta vacía")
-                Jsoup.parse(body.string(), item.url)
+                val html = body.string()
+                Triple(Jsoup.parse(html, item.url), response.code, html.length)
             }
         }
 
@@ -158,7 +159,23 @@ class EromeMediaSource(
             }
 
         val mediaItems = (imageItems + videoItems + htmlVideoUrls).distinctBy { it.id }
-        return MediaPage(mediaItems, hasNextPage = false)
+        val sourceSelectorCount = document.select(
+            ".media-group .video-lg source[src], .media-group video source[src], video source[src]",
+        ).size
+        val mp4UrlCount = VIDEO_URL_REGEX.findAll(normalizedHtml).count()
+        val diagnostic = listOf(
+            "Diagnóstico temporal de EroMe",
+            "HTTP: $responseCode",
+            "HTML recibido: $htmlLength caracteres",
+            "Bloques .media-group: ${document.select(".media-group").size}",
+            "Etiquetas video: ${document.select("video").size}",
+            "Etiquetas source[src]: ${document.select("source[src]").size}",
+            "Fuentes de vídeo encontradas por selector: $sourceSelectorCount",
+            "Enlaces v*.erome.com en HTML: $mp4UrlCount",
+            "Imágenes detectadas: ${imageItems.size}",
+            "Vídeos detectados: ${videoItems.size + htmlVideoUrls.size}",
+        ).joinToString("\n")
+        return MediaPage(mediaItems, hasNextPage = false, diagnostic = diagnostic)
     }
 
     override suspend fun getMedia(item: MediaItem): MediaAsset {
