@@ -13,8 +13,8 @@ import eu.kanade.domain.media.interactor.SyncMediaCatalog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tachiyomi.domain.media.model.MediaEntry
@@ -145,7 +145,7 @@ class MediaEntryViewModel(
                             ?: URL(asset.url).path.substringAfterLast('/').substringBeforeLast('.')
                                 .takeIf(String::isNotBlank)
                             ?: "${child.type.lowercase()}-${index + 1}"
-                        val fileName = "${safeFileName(rawName)}.${extension}"
+                        val fileName = "${safeFileName(rawName)}.$extension"
                         val existing = folder.findFile(fileName)
                         if (existing?.exists() == true) {
                             skipped++
@@ -157,7 +157,9 @@ class MediaEntryViewModel(
                                 try {
                                     connection.connectTimeout = 30_000
                                     connection.readTimeout = 60_000
-                                    asset.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
+                                    asset.headers.forEach { (name, value) ->
+                                        connection.setRequestProperty(name, value)
+                                    }
                                     connection.connect()
                                     check(connection.responseCode in 200..299) {
                                         "HTTP ${connection.responseCode} al descargar $fileName"
@@ -177,7 +179,7 @@ class MediaEntryViewModel(
                         _state.update {
                             it.copy(
                                 downloadCompleted = index + 1,
-                                downloadMessage = "Descargados: ${completed} · Ya existían: ${skipped}",
+                                downloadMessage = "Descargados: $completed · Ya existían: $skipped",
                             )
                         }
                     }
