@@ -10,6 +10,7 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.media.interactor.GetMediaAsset
 import eu.kanade.domain.media.interactor.SyncMediaCatalog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -137,58 +138,75 @@ class MediaEntryViewModel(
 
                     var completed = 0
                     var skipped = 0
+                    var failed = 0
+                    var videoNumber = 0
+                    val failureMessages = mutableListOf<String>()
                     files.forEachIndexed { index, child ->
-                        val asset = getMediaAsset.await(child)
-                        val folder = if (child.type == "IMAGE") imageDir else videoDir
-                        val extension = extensionFor(child.type, asset.url, asset.mimeType)
-                        val rawName = child.title?.takeIf(String::isNotBlank)
-                            ?: URL(asset.url).path.substringAfterLast('/').substringBeforeLast('.')
-                                .takeIf(String::isNotBlank)
-                            ?: "${child.type.lowercase()}-${index + 1}"
-                        val fileName = "${safeFileName(rawName)}.$extension"
-                        val existing = folder.findFile(fileName)
-                        if (existing?.exists() == true) {
-                            skipped++
-                        } else {
-                            val output = folder.createFile(fileName)
-                                ?: error("No se pudo crear el archivo $fileName")
-                            try {
-                                val connection = URL(asset.url).openConnection() as HttpURLConnection
+                        if (child.type == "VIDEO") videoNumber++
+                        try {
+                            val asset = getMediaAsset.await(child)
+                            val folder = if (child.type == "IMAGE") imageDir else videoDir
+                            val extension = extensionFor(child.type, asset.url, asset.mimeType)
+                            val rawTitle = child.title?.takeIf(String::isNotBlank)
+                                ?: URL(asset.url).path.substringAfterLast('/').substringBeforeLast('.')
+                                    .takeIf(String::isNotBlank)
+                                ?: "${child.type.lowercase()}-${index + 1}"
+                            // EroMe gives every video in an album the same title. Add a sequence
+                            // number so each video gets its own file instead of being skipped.
+                            val rawName = if (child.type == "VIDEO") "$rawTitle-$videoNumber" else rawTitle
+                            val fileName = "${safeFileName(rawName)}.$extension"
+                            val existing = folder.findFile(fileName)
+                            if (existing?.exists() == true) {
+                                skipped++
+                            } else {
+                                val output = folder.createFile(fileName)
+                                    ?: error("No se pudo crear el archivo $fileName")
                                 try {
-                                    connection.connectTimeout = 30_000
-                                    connection.readTimeout = 60_000
-                                    asset.headers.forEach { (name, value) ->
-                                        connection.setRequestProperty(name, value)
+                                    val connection = URL(asset.url).openConnection() as HttpURLConnection
+                                    try {
+                                        connection.connectTimeout = 30_000
+                                        connection.readTimeout = 120_000
+                                        connection.instanceFollowRedirects = true
+                                        asset.headers.forEach { (name, value) ->
+                                            connection.setRequestProperty(name, value)
+                                        }
+                                        connection.connect()
+                                        check(connection.responseCode in 200..299) {
+                                            "HTTP ${connection.responseCode} al descargar $fileName"
+                                        }
+                                        connection.inputStream.use { input ->
+                                            output.openOutputStream().use { stream -> input.copyTo(stream) }
+                                        }
+                                    } finally {
+                                        connection.disconnect()
                                     }
-                                    connection.connect()
-                                    check(connection.responseCode in 200..299) {
-                                        "HTTP ${connection.responseCode} al descargar $fileName"
-                                    }
-                                    connection.inputStream.use { input ->
-                                        output.openOutputStream().use { stream -> input.copyTo(stream) }
-                                    }
-                                } finally {
-                                    connection.disconnect()
+                                    completed++
+                                } catch (error: Throwable) {
+                                    output.delete()
+                                    throw error
                                 }
-                                completed++
-                            } catch (error: Throwable) {
-                                output.delete()
-                                throw error
                             }
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Throwable) {
+                            failed++
+                            failureMessages += "${child.title ?: child.type}: ${error.message ?: "error desconocido"}"
                         }
                         _state.update {
                             it.copy(
                                 downloadCompleted = index + 1,
-                                downloadMessage = "Descargados: $completed · Ya existían: $skipped",
+                                downloadMessage = "Descargados: $completed · Ya existían: $skipped · Fallidos: $failed",
                             )
                         }
                     }
-                }
-                _state.update {
-                    it.copy(
-                        isDownloading = false,
-                        downloadMessage = "Descarga completa: ${it.downloadTotal} archivos procesados",
-                    )
+                    _state.update {
+                        it.copy(
+                            isDownloading = false,
+                            downloadMessage = "Proceso terminado: $completed descargados · $skipped existentes · $failed fallidos",
+                            downloadError = failureMessages.take(3).takeIf { it.isNotEmpty() }
+                                ?.joinToString("\\n"),
+                        )
+                    }
                 }
             } catch (error: Throwable) {
                 _state.update {
