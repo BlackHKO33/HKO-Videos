@@ -56,7 +56,6 @@ fun LibraryContent(
             end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
         ),
     ) {
-        UnifiedMediaSection(entries = mediaEntries, onClick = onClickMediaEntry)
         val pagerState = rememberPagerState(currentPage) { categories.size }
 
         val scope = rememberCoroutineScope()
