@@ -124,9 +124,9 @@ class MediaEntryViewModel(
                 withContext(Dispatchers.IO) {
                     val downloadsRoot = storageManager.getDownloadsDirectory()
                         ?: error("No se pudo acceder a la carpeta de descargas configurada en HKO-Videos")
-                    val sourceDir = downloadsRoot.findFile("EroMe")
-                        ?: downloadsRoot.createDirectory("EroMe")
-                        ?: error("No se pudo crear la carpeta EroMe")
+                    val sourceDir = downloadsRoot.findFile("EroMe Videos")
+                        ?: downloadsRoot.createDirectory("EroMe Videos")
+                        ?: error("No se pudo crear la carpeta EroMe Videos")
                     val albumName = safeFileName(collection.title?.takeIf(String::isNotBlank) ?: "Album")
                     val albumDir = sourceDir.findFile(albumName)
                         ?: sourceDir.createDirectory(albumName)
