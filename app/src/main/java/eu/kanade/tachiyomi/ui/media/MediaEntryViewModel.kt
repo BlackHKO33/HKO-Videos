@@ -195,14 +195,16 @@ class MediaEntryViewModel(
                         _state.update {
                             it.copy(
                                 downloadCompleted = index + 1,
-                                downloadMessage = "Descargados: $completed · Ya existían: $skipped · Fallidos: $failed",
+                                downloadMessage = "Descargados: $completed · Ya existían: $skipped " +
+                                    "· Fallidos: $failed",
                             )
                         }
                     }
                     _state.update {
                         it.copy(
                             isDownloading = false,
-                            downloadMessage = "Proceso terminado: $completed descargados · $skipped existentes · $failed fallidos",
+                            downloadMessage = "Proceso terminado: $completed descargados · " +
+                                "$skipped existentes · $failed fallidos",
                             downloadError = failureMessages.take(3).takeIf { it.isNotEmpty() }
                                 ?.joinToString("\\n"),
                         )
