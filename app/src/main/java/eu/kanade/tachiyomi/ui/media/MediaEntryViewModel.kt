@@ -81,8 +81,14 @@ class MediaEntryViewModel(
                 } else {
                     null
                 }
-                Triple(entry, repository.getChildren(entry.id), contentResult)
-            }.onSuccess { (entry, children, contentResult) ->
+                val children = repository.getChildren(entry.id)
+                val isDownloaded = if (entry.type == "COLLECTION") {
+                    withContext(Dispatchers.IO) { isCollectionDownloaded(entry, children) }
+                } else {
+                    false
+                }
+                Triple(entry, children, contentResult, isDownloaded)
+            }.onSuccess { (entry, children, contentResult, isDownloaded) ->
                 _state.value = State(
                     entry = entry,
                     entryId = entryId,
@@ -90,6 +96,7 @@ class MediaEntryViewModel(
                     page = 1,
                     hasNextPage = contentResult?.hasNextPage ?: false,
                     diagnostic = contentResult?.diagnostic,
+                    isDownloaded = isDownloaded,
                 )
             }.onFailure { error ->
                 _state.value = State(
@@ -203,6 +210,7 @@ class MediaEntryViewModel(
                     _state.update {
                         it.copy(
                             isDownloading = false,
+                            isDownloaded = failed == 0 && completed + skipped == files.size,
                             downloadMessage = "Proceso terminado: $completed descargados · " +
                                 "$skipped existentes · $failed fallidos",
                             downloadError = failureMessages.take(3).takeIf { it.isNotEmpty() }
@@ -221,6 +229,19 @@ class MediaEntryViewModel(
         }
     }
 
+    private suspend fun isCollectionDownloaded(collection: MediaEntry, children: List<MediaEntry>): Boolean {
+        val files = children.filter { it.type == "IMAGE" || it.type == "VIDEO" }
+        if (files.isEmpty()) return false
+        val downloadsRoot = storageManager.getDownloadsDirectory() ?: return false
+        val sourceDir = downloadsRoot.findFile("EroMe Videos") ?: return false
+        val albumName = safeFileName(collection.title?.takeIf(String::isNotBlank) ?: "Album")
+        val albumDir = sourceDir.findFile(albumName) ?: return false
+        val imageDir = albumDir.findFile("Imágenes")
+        val videoDir = albumDir.findFile("Videos")
+        val savedFiles = imageDir?.listFiles().orEmpty().count { it.isFile } +
+            videoDir?.listFiles().orEmpty().count { it.isFile }
+        return savedFiles >= files.size
+    }
     private fun safeFileName(value: String): String =
         value.replace(Regex("""[\\/:*?"<>|]"""), "_").trim().take(100).ifBlank { "archivo" }
 
@@ -284,5 +305,6 @@ class MediaEntryViewModel(
         val downloadTotal: Int = 0,
         val downloadMessage: String? = null,
         val downloadError: String? = null,
+        val isDownloaded: Boolean = false,
     )
 }
