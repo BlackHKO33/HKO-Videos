@@ -87,8 +87,9 @@ class MediaEntryViewModel(
                 } else {
                     false
                 }
-                Triple(entry, children, contentResult, isDownloaded)
-            }.onSuccess { (entry, children, contentResult, isDownloaded) ->
+                Pair(Triple(entry, children, contentResult), isDownloaded)
+            }.onSuccess { (data, isDownloaded) ->
+                val (entry, children, contentResult) = data
                 _state.value = State(
                     entry = entry,
                     entryId = entryId,
