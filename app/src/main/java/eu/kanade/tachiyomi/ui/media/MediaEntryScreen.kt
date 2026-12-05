@@ -133,14 +133,14 @@ private fun MediaEntryContent(
                     item {
                         Button(
                             onClick = onDownloadAll,
-                            enabled = !state.isDownloading && state.children.isNotEmpty(),
+                            enabled = !state.isDownloading && state.children.isNotEmpty() && !state.isDownloaded,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             if (state.isDownloading) {
                                 CircularProgressIndicator()
                                 Text("Descargando ${state.downloadCompleted}/${state.downloadTotal}")
                             } else {
-                                Text("Descargar álbum completo")
+                                Text(if (state.isDownloaded) "✓ Álbum descargado" else "Descargar álbum completo")
                             }
                         }
                         state.downloadMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
