@@ -195,6 +195,9 @@ class EromeMediaSource(
             url = item.url,
             mimeType = mimeType,
             headers = mapOf(
+                "User-Agent" to MOBILE_USER_AGENT,
+                "Accept" to "video/mp4,video/webm,video/*;q=0.9,image/*;q=0.8,*/*;q=0.7",
+                "Accept-Language" to "en-US,en;q=0.9,es;q=0.8",
                 "Referer" to (item.description?.takeIf { it.startsWith(BASE_URL) } ?: BASE_URL),
             ),
         )
