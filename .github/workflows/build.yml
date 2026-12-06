@@ -97,7 +97,7 @@ jobs:
           test -x "$APKSIGNER"
 
           KEY_CERT_SHA="$(keytool -exportcert -alias "$KEY_ALIAS" -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" | sha256sum | awk '{print toupper($1)}')"
-          APK_CERT_SHA="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(/:/, "", $2); print toupper($2); exit}')"
+          APK_CERT_SHA="$("$APKSIGNER" verify --print-certs "$APK" 2>&1 | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(/:/, "", $2); print toupper($2); exit}')"
 
           if [ -z "$APK_CERT_SHA" ]; then
             echo "Could not read APK signing certificate"
