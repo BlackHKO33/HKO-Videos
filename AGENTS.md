@@ -21,8 +21,8 @@
 
 ## Verification
 
-Run `./gradlew check` before committing and fix what fails; never skip or disable a check. If you can't run it,
-stop and tell the user.
+Run relevant checks when practical. If checks cannot be run locally, proceed with the changes and use GitHub Actions
+to verify the build. Report any checks that were not executed; never disable or remove existing automated checks.
 
 ## Commits
 
@@ -40,6 +40,7 @@ the decisions they made along the way.
 <summary>Prompt summary</summary>
 
 ...
+
 </details>
 ```
 
@@ -48,8 +49,8 @@ the decisions they made along the way.
 Attribute every commit by where its ideas came from, not who typed or reviewed it. A change has four elements:
 
 - **Cause**: what is wrong, or the concrete behavior needed. Restating the request doesn't count.
-- **Approach**: how the change solves it.
-- **Design**: structure and where code lives.
+- **Approach**: how it solves the problem.
+- **Design**: structure and where the code lives.
 - **Correctness**: bugs, edge cases or constraints caught before the change was final.
 
 The user supplied an element only if they gave its content or the reason that decides it, e.g. "put it in the
