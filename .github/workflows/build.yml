@@ -84,6 +84,31 @@ jobs:
           keyPassword: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease -Pdist=ci
 
+      - name: Verify APK signing certificate matches HKO-Mihon keystore
+        if: github.event_name == 'push' && github.ref == 'refs/heads/hko-seleccion-multiple'
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-universal-release.apk"
+          KEYSTORE="$RUNNER_TEMP/hko-mihon-release.jks"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+
+          KEY_CERT_SHA="$(keytool -exportcert -alias "$KEY_ALIAS" -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" | sha256sum | awk '{print toupper($1)}')"
+          APK_CERT_SHA="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(/:/, "", $2); print toupper($2); exit}')"
+
+          if [ -z "$APK_CERT_SHA" ]; then
+            echo "Could not read APK signing certificate"
+            exit 1
+          fi
+          if [ "$KEY_CERT_SHA" != "$APK_CERT_SHA" ]; then
+            echo "APK signing certificate does not match the HKO-Mihon keystore"
+            exit 1
+          fi
+          echo "Verified: APK certificate matches the HKO-Mihon keystore."
+
       - name: Verify media extension API in APK
         run: |
           python3 - <<'PY'
