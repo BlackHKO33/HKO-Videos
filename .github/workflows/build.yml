@@ -84,27 +84,54 @@ jobs:
           keyPassword: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease -Pdist=ci
 
-      - name: Verify APK signing certificate matches HKO-Mihon keystore
+      - name: Diagnose and verify APK signing certificate
         if: github.event_name == 'push' && github.ref == 'refs/heads/hko-seleccion-multiple'
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/release/app-universal-release.apk"
           KEYSTORE="$RUNNER_TEMP/hko-mihon-release.jks"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           test -x "$APKSIGNER"
 
-          KEY_CERT_SHA="$(keytool -exportcert -alias "$KEY_ALIAS" -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" | sha256sum | awk '{print toupper($1)}')"
-          APK_CERT_SHA="$("$APKSIGNER" verify --print-certs "$APK" 2>&1 | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(/:/, "", $2); print toupper($2); exit}')"
+          echo "APK files produced by the release build:"
+          find app/build/outputs/apk -type f -name '*.apk' -print
 
-          if [ -z "$APK_CERT_SHA" ]; then
-            echo "Could not read APK signing certificate"
+          APK="$(find app/build/outputs/apk -type f -name '*universal*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "No universal APK found; selecting the first release APK."
+            APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          fi
+          if [ -z "$APK" ]; then
+            echo "No release APK was found."
             exit 1
           fi
+          echo "APK selected: $APK"
+
+          KEY_CERT_SHA="$(keytool -exportcert -alias "$KEY_ALIAS" -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" | sha256sum | awk '{print toupper($1)}')"
+
+          set +e
+          APK_SIGNER_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)"
+          APKSIGNER_STATUS=$?
+          set -e
+          echo "Full apksigner output:"
+          printf '%s\\n' "$APK_SIGNER_OUTPUT"
+          if [ "$APKSIGNER_STATUS" -ne 0 ]; then
+            echo "apksigner verification failed with exit code $APKSIGNER_STATUS."
+            exit "$APKSIGNER_STATUS"
+          fi
+
+          APK_CERT_SHA="$(printf '%s\\n' "$APK_SIGNER_OUTPUT" | grep -i 'SHA-256 digest' | head -n 1 | sed 's/.*: *//' | tr -d ':' | tr '[:lower:]' '[:upper:]' || true)"
+          if [ -z "$APK_CERT_SHA" ]; then
+            echo "Could not extract the APK SHA-256 certificate digest from the output above."
+            exit 1
+          fi
+          echo "Keystore certificate SHA-256: $KEY_CERT_SHA"
+          echo "APK certificate SHA-256:      $APK_CERT_SHA"
+
           if [ "$KEY_CERT_SHA" != "$APK_CERT_SHA" ]; then
-            echo "APK signing certificate does not match the HKO-Mihon keystore"
+            echo "APK signing certificate does not match the HKO-Mihon keystore."
             exit 1
           fi
           echo "Verified: APK certificate matches the HKO-Mihon keystore."
