@@ -62,9 +62,20 @@ jobs:
           name: test-report-${{ github.sha }}
           path: app/build/reports/tests/testDebugUnitTest
 
+      - name: Restore HKO signing key
+        if: github.event_name == 'push' && github.ref == 'refs/heads/hko-seleccion-multiple'
+        env:
+          HKO_KEYSTORE_BASE64: ${{ secrets.HKO_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$HKO_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/hko-signing.jks"
+
       - name: Build app
         env:
-          MIHON_GITHUB_RELEASE: 'false'
+          MIHON_GITHUB_RELEASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/hko-seleccion-multiple' && 'true' || 'false' }}
+          storeFile: ${{ runner.temp }}/hko-signing.jks
+          storePassword: ${{ secrets.HKO_KEYSTORE_PASSWORD }}
+          keyAlias: hko
+          keyPassword: ${{ secrets.HKO_KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease -Pdist=ci
 
       - name: Verify media extension API in APK
