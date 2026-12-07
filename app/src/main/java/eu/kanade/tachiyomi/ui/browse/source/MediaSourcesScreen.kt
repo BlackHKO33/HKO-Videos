@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -34,7 +35,7 @@ import eu.kanade.tachiyomi.ui.media.MediaAssetScreen
 import eu.kanade.tachiyomi.ui.media.MediaEntryScreen
 import tachiyomi.domain.media.model.MediaEntry
 
-class MediaSourcesScreen : Screen() {
+class MediaSourcesScreen(private val initialSourceId: String? = null) : Screen() {
 
     @Composable
     override fun Content() {
@@ -43,10 +44,22 @@ class MediaSourcesScreen : Screen() {
         val state by viewModel.state.collectAsStateWithLifecycle()
         val selectedSource = state.selectedSource
 
+        LaunchedEffect(initialSourceId, state.sources) {
+            if (initialSourceId != null && selectedSource == null && state.sources.any { it.id == initialSourceId }) {
+                viewModel.openSource(initialSourceId)
+            }
+        }
+
         MediaSourcesContent(
             state = state,
             onBack = {
-                if (selectedSource != null) viewModel.closeSource() else navigator.pop()
+                if (initialSourceId != null) {
+                    navigator.pop()
+                } else if (selectedSource != null) {
+                    viewModel.closeSource()
+                } else {
+                    navigator.pop()
+                }
             },
             onOpenSource = viewModel::openSource,
             onLoadMore = viewModel::loadNextPage,
