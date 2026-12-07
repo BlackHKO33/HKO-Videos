@@ -63,9 +63,18 @@ jobs:
           name: test-report-${{ github.sha }}
           path: app/build/reports/tests/testDebugUnitTest
 
+      - name: Decode HKO-Videos signing keystore
+        run: echo "$HKO_KEYSTORE_BASE64" | base64 -d > "${{ runner.temp }}/hko-videos.keystore"
+        env:
+          HKO_KEYSTORE_BASE64: ${{ secrets.HKO_KEYSTORE_BASE64 }}
+
       - name: Build app
         env:
-          MIHON_GITHUB_RELEASE: 'false'
+          MIHON_GITHUB_RELEASE: 'true'
+          storeFile: ${{ runner.temp }}/hko-videos.keystore
+          storePassword: ${{ secrets.HKO_KEYSTORE_PASSWORD }}
+          keyAlias: hko
+          keyPassword: ${{ secrets.HKO_KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease -Pdist=ci
 
       - name: Upload Universal APK
