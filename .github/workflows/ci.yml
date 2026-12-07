@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - hko-seleccion-multiple
+      - media-source-api-module
   pull_request:
     branches:
       - hko-seleccion-multiple
