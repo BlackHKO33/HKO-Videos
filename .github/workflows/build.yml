@@ -87,9 +87,12 @@ jobs:
         run: |
           echo "Keystore certificate:"
           keytool -list -v -keystore "$RUNNER_TEMP/hko-release.jks" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | grep -E 'Alias name:|SHA256:'
+          echo "APK file:"
+          ls -l app/build/outputs/apk/release/
           echo "APK certificate:"
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
-          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-universal-release.apk | grep -E 'Signer #1 certificate SHA-256 digest|Signer #1 certificate DN'
+          APKSIGNER="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}" -name apksigner -type f | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-universal-release.apk
 
       - name: Upload Universal APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
