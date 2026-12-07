@@ -41,6 +41,7 @@ import eu.kanade.presentation.util.AssistContentScreen
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.extension.details.SourcePreferencesScreen
+import eu.kanade.tachiyomi.ui.browse.source.MediaSourcesScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
@@ -64,6 +65,8 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.LocalSource
+
+private const val JAV_GURU_SOURCE_ID = 913000000007L
 
 data class BrowseSourceScreen(
     val sourceId: Long,
@@ -91,6 +94,17 @@ data class BrowseSourceScreen(
         }
 
         val source = state.source
+        LaunchedEffect(sourceId, source) {
+            if (sourceId == JAV_GURU_SOURCE_ID && source != null && source !is StubSource) {
+                navigator.replace(MediaSourcesScreen(JAV_GURU_SOURCE_ID.toString()))
+            }
+        }
+
+        if (sourceId == JAV_GURU_SOURCE_ID) {
+            LoadingScreen()
+            return
+        }
+
         if (source == null) {
             LoadingScreen()
             return
