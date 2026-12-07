@@ -73,7 +73,7 @@ jobs:
           MIHON_GITHUB_RELEASE: 'true'
           storeFile: ${{ runner.temp }}/hko-videos.keystore
           storePassword: ${{ secrets.HKO_KEYSTORE_PASSWORD }}
-          keyAlias: hko
+          keyAlias: hko-release
           keyPassword: ${{ secrets.HKO_KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease -Pdist=ci
 
